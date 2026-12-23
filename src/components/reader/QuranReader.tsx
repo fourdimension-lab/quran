@@ -32,6 +32,7 @@ import { useAudioPlayer } from '@/lib/audio/audio-player-context';
 import { useLanguage } from '@/lib/language/language-context';
 import { updateReadingProgress } from '@/lib/storage/user-storage';
 import { QuranlyLogo } from '@/components/brand/QuranlyLogo';
+import { ProvenanceBadge } from '@/components/ui/ProvenanceBadge';
 import { AyahCard } from './AyahCard';
 import { WordDetailSheet } from './WordDetailSheet';
 import { TafsirDrawer } from './TafsirDrawer';
@@ -132,10 +133,18 @@ export function QuranReader({
     else document.documentElement.classList.remove('dark');
   };
 
-  // Load Surah ayahs
+  // Load Surah ayahs and preserve any explicit hash Ayah (#ayah-S-A) instead of clobbering progress back to 1
   useEffect(() => {
     let isMounted = true;
     setSurah(currentSurahNumber);
+
+    const hashMatch =
+      typeof window !== 'undefined'
+        ? /^#ayah-(\d+)-(\d+)$/.exec(window.location.hash)
+        : null;
+    const hashSurah = hashMatch ? Number(hashMatch[1]) : null;
+    const hashAyah = hashMatch ? Number(hashMatch[2]) : null;
+    const targetInitialAyah = hashSurah === currentSurahNumber && hashAyah ? hashAyah : 1;
 
     getSurahAyahs(currentSurahNumber)
       .then((data) => {
@@ -143,7 +152,15 @@ export function QuranReader({
         setAyahs(data);
         setLoadError(null);
         setIsLoading(false);
-        updateReadingProgress(currentSurahNumber, 1);
+        const clampedAyah = Math.min(Math.max(1, targetInitialAyah), data.length || 1);
+        if (targetInitialAyah > 1) {
+          setFocusedAyahNum(clampedAyah);
+          setTimeout(() => {
+            const el = document.getElementById(`ayah-${currentSurahNumber}-${clampedAyah}`);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 250);
+        }
+        updateReadingProgress(currentSurahNumber, clampedAyah);
       })
       .catch((err) => {
         if (!isMounted) return;
@@ -202,6 +219,7 @@ export function QuranReader({
       setCurrentSurahNumber(surahNum);
     }
     setFocusedAyahNum(ayahNum);
+    updateReadingProgress(surahNum, ayahNum);
     setTimeout(() => {
       const el = document.getElementById(`ayah-${surahNum}-${ayahNum}`);
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -443,8 +461,11 @@ export function QuranReader({
         <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
           {infoTab === 'tafsir' ? (
             <>
-              <div className="font-bold text-sm text-[var(--foreground)] font-bangla">
-                {t(`আয়াত ${toBanglaDigits(focusedAyahNum)} এর তাফসীর`, `Tafsir of Ayah ${focusedAyahNum}`)}
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <div className="font-bold text-sm text-[var(--foreground)] font-bangla">
+                  {t(`আয়াত ${toBanglaDigits(focusedAyahNum)} এর তাফসীর`, `Tafsir of Ayah ${focusedAyahNum}`)}
+                </div>
+                <ProvenanceBadge kind="tafsir" compact />
               </div>
 
               {isLoadingTafsir && !activeTafsir ? (
@@ -560,7 +581,12 @@ export function QuranReader({
         <div className="px-4 pt-3.5 pb-2.5 flex items-center gap-2.5">
           <QuranlyLogo className="w-8 h-8 rounded-lg shrink-0" />
           <div className="min-w-0">
-            <div className="text-sm font-bold text-[#e7cf9a] leading-tight">Alem Ai</div>
+            <div className="flex items-center gap-1.5">
+              <div className="text-sm font-bold text-[#e7cf9a] leading-tight">Alem Ai</div>
+              <span className="px-1.5 py-0.5 rounded-full border border-dashed border-[#c9a86a] bg-[#c9a86a]/15 text-[#f0dca8] text-[9px] font-semibold">
+                {t('AI (তাফসীর নয়)', 'AI')}
+              </span>
+            </div>
             <div className="text-[10px] text-[#fdf8ee]/70 font-bangla">
               {t('কুরআন সম্পর্কে জিজ্ঞাসা করুন', 'Ask about the Quran')}
             </div>

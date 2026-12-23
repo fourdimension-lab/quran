@@ -36,6 +36,7 @@ import {
   AIConversationTurn
 } from '@/lib/ai/ai-service';
 import { QuranlyLogo } from '@/components/brand/QuranlyLogo';
+import { ProvenanceBadge } from '@/components/ui/ProvenanceBadge';
 
 interface SpeechRecognitionEventLike {
   results?: ArrayLike<ArrayLike<{ transcript?: string }>>;
@@ -838,14 +839,22 @@ export function AIChatAssistant() {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
                           {isLive && (
-                            <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border border-emerald-500/30 font-bangla">
-                              {t('Alem Ai উত্তর', 'AI Explanation')} {res?.model_used ? `· ${res.model_used}` : ''}
-                            </span>
+                            <ProvenanceBadge
+                              kind="ai"
+                              compact
+                              label={
+                                res?.model_used
+                                  ? `${t('AI ব্যাখ্যা', 'AI Explanation')} · ${res.model_used}`
+                                  : t('AI ব্যাখ্যা (তাফসীর নয়)', 'AI Explanation (Not Tafsir)')
+                              }
+                            />
                           )}
                           {isLookup && (
-                            <span className="px-2 py-0.5 rounded-full bg-[var(--gold-light)] text-[var(--gold-foreground)] border border-[var(--gold)]/40 font-bangla">
-                              {t('প্রামাণ্য উদ্ধৃতি (লাইভ AI অফলাইন)', 'Verified Source Lookup (Live AI Offline)')}
-                            </span>
+                            <ProvenanceBadge
+                              kind="tafsir"
+                              compact
+                              label={t('প্রামাণ্য উদ্ধৃতি (লাইভ AI অফলাইন)', 'Sourced Lookup (AI Offline)')}
+                            />
                           )}
                           {isUnavailable && (
                             <span className="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/25 font-bangla">
@@ -893,11 +902,14 @@ export function AIChatAssistant() {
                       {/* Verified Quranic References */}
                       {res && res.references.length > 0 && (
                         <div className="space-y-2">
-                          <div className="text-[11px] font-bold text-[var(--primary)] dark:text-[var(--gold)] uppercase tracking-wider flex items-center gap-1.5 font-bangla">
-                            <BookOpen className="w-3.5 h-3.5" />
-                            <span>
-                              {t('যাচাইকৃত কুরআনের আয়াত', 'Verified Quranic Verses')} ({res.references.length})
-                            </span>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="text-[11px] font-bold text-[var(--primary)] dark:text-[var(--gold)] uppercase tracking-wider flex items-center gap-1.5 font-bangla">
+                              <BookOpen className="w-3.5 h-3.5" />
+                              <span>
+                                {t('যাচাইকৃত কুরআনের আয়াত', 'Verified Quranic Verses')} ({res.references.length})
+                              </span>
+                            </div>
+                            <ProvenanceBadge kind="quran" compact />
                           </div>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                             {res.references.map((ref, idx) => {

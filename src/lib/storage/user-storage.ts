@@ -6,8 +6,10 @@ const VOCAB_KEY = 'alquran_vocab';
 const PROGRESS_KEY = 'alquran_progress';
 const SETTINGS_KEY = 'alquran_settings';
 
+export const PROGRESS_UPDATED_EVENT = 'quranly_progress_updated';
+
 export interface UserSettings {
-  arabicFontSize: number; // default 28
+  arabicFontSize: number; // default 30
   englishFontSize: number; // default 16
   banglaFontSize: number; // default 16
   arabicFontFamily: 'amiri' | 'noto' | 'indopak';
@@ -39,13 +41,13 @@ export const DEFAULT_SETTINGS: UserSettings = {
 export const DEFAULT_PROGRESS: ReadingProgress = {
   last_read_surah: 1,
   last_read_ayah: 1,
-  last_read_timestamp: new Date().toISOString(),
+  last_read_timestamp: '',
   daily_goal_minutes: 15,
   completed_surahs: [],
-  streak_days: 1
+  streak_days: 0
 };
 
-// Safe localStorage access helper
+// Safe localStorage access helpers
 function safeGet<T>(key: string, defaultValue: T): T {
   if (typeof window === 'undefined') return defaultValue;
   try {
@@ -65,24 +67,9 @@ function safeSet<T>(key: string, value: T): void {
   }
 }
 
-// User Bookmarks
+// User Bookmarks (real persisted entries only)
 export function getStoredBookmarks(): UserBookmark[] {
-  return safeGet<UserBookmark[]>(BOOKMARKS_KEY, [
-    {
-      id: 'bm-1',
-      surah_number: 1,
-      ayah_number: 1,
-      created_at: new Date().toISOString(),
-      note: 'Al-Fatihah Opening verse'
-    },
-    {
-      id: 'bm-2',
-      surah_number: 112,
-      ayah_number: 1,
-      created_at: new Date().toISOString(),
-      note: 'Tawhid declaration'
-    }
-  ]);
+  return safeGet<UserBookmark[]>(BOOKMARKS_KEY, []);
 }
 
 export function saveBookmark(bookmark: Omit<UserBookmark, 'id' | 'created_at'>): UserBookmark {
@@ -92,7 +79,6 @@ export function saveBookmark(bookmark: Omit<UserBookmark, 'id' | 'created_at'>):
   );
 
   if (existingIdx >= 0) {
-    // Already bookmarked, toggle off if no note
     const updated = current.filter((_, idx) => idx !== existingIdx);
     safeSet(BOOKMARKS_KEY, updated);
     return current[existingIdx];
@@ -112,19 +98,9 @@ export function isAyahBookmarked(surah: number, ayah: number): boolean {
   return current.some((b) => b.surah_number === surah && b.ayah_number === ayah);
 }
 
-// User Notes
+// User Notes (real persisted entries only)
 export function getStoredNotes(): UserNote[] {
-  return safeGet<UserNote[]>(NOTES_KEY, [
-    {
-      id: 'note-1',
-      surah_number: 1,
-      ayah_number: 2,
-      title: 'Reflection on Rabbil Alameen',
-      content: 'Reflecting on how Allah actively sustains everything from vast cosmic galaxies to the smallest subatomic particles.',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    }
-  ]);
+  return safeGet<UserNote[]>(NOTES_KEY, []);
 }
 
 export function saveNote(note: Omit<UserNote, 'id' | 'created_at' | 'updated_at'>): UserNote {
@@ -194,7 +170,6 @@ export function addWordToVocab(word: {
 
 /**
  * SM-2 Spaced Repetition calculation
- * quality: 0 (blackout) to 5 (perfect recall)
  */
 export function reviewVocabItem(id: string, quality: number): UserVocabularyItem | null {
   const current = getStoredVocab();
@@ -218,7 +193,6 @@ export function reviewVocabItem(id: string, quality: number): UserVocabularyItem
     interval = 1;
   }
 
-  // Update ease factor: EF' = EF + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))
   ease_factor = ease_factor + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02));
   if (ease_factor < 1.3) ease_factor = 1.3;
 
@@ -239,20 +213,67 @@ export function reviewVocabItem(id: string, quality: number): UserVocabularyItem
   return updated;
 }
 
-// Reading Progress
+// Genuine Reading Progress helpers
+export function hasSavedProgress(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const raw = localStorage.getItem(PROGRESS_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as Partial<ReadingProgress>;
+    return (
+      typeof parsed.last_read_surah === 'number' &&
+      parsed.last_read_surah >= 1 &&
+      parsed.last_read_surah <= 114 &&
+      typeof parsed.last_read_timestamp === 'string' &&
+      parsed.last_read_timestamp.length > 0
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function getStoredProgress(): ReadingProgress {
   return safeGet<ReadingProgress>(PROGRESS_KEY, DEFAULT_PROGRESS);
 }
 
+function getLocalDayStamp(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 export function updateReadingProgress(surah: number, ayah: number): void {
+  if (typeof window === 'undefined') return;
+  const hadSaved = hasSavedProgress();
   const current = getStoredProgress();
+  const now = new Date();
+
+  let streakDays = current.streak_days || 0;
+  if (!hadSaved || !current.last_read_timestamp) {
+    streakDays = 1;
+  } else {
+    const prevDate = new Date(current.last_read_timestamp);
+    const todayStamp = getLocalDayStamp(now);
+    const prevStamp = getLocalDayStamp(prevDate);
+    if (todayStamp !== prevStamp) {
+      const yesterday = new Date(now);
+      yesterday.setDate(now.getDate() - 1);
+      streakDays = getLocalDayStamp(yesterday) === prevStamp ? Math.max(1, streakDays + 1) : 1;
+    } else if (streakDays < 1) {
+      streakDays = 1;
+    }
+  }
+
   const updated: ReadingProgress = {
     ...current,
     last_read_surah: surah,
-    last_read_ayah: ayah,
-    last_read_timestamp: new Date().toISOString()
+    last_read_ayah: Math.max(1, ayah),
+    last_read_timestamp: now.toISOString(),
+    streak_days: streakDays
   };
   safeSet(PROGRESS_KEY, updated);
+  window.dispatchEvent(new CustomEvent(PROGRESS_UPDATED_EVENT, { detail: updated }));
 }
 
 // User Settings

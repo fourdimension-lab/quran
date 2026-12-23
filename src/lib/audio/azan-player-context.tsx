@@ -135,12 +135,16 @@ interface AzanPlayerContextType {
   activeTrack: AzanTrack;
   hasActiveSession: boolean;
   isPlaying: boolean;
+  isBuffering: boolean;
+  audioError: string | null;
   currentTime: number;
   duration: number;
   isMuted: boolean;
+  volume: number;
   selectTrack: (track: AzanTrack, autoPlay?: boolean) => void;
   togglePlay: () => void;
   seek: (seconds: number) => void;
+  setVolume: (vol: number) => void;
   toggleMute: () => void;
   restart: () => void;
   nextTrack: () => void;
@@ -154,9 +158,12 @@ export function AzanPlayerProvider({ children }: { children: React.ReactNode }) 
   const [activeTrack, setActiveTrack] = useState<AzanTrack>(AZAN_COLLECTION[0]);
   const [hasActiveSession, setHasActiveSession] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isBuffering, setIsBuffering] = useState(false);
+  const [audioError, setAudioError] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
+  const [volume, setVolumeState] = useState(0.9);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const activeTrackRef = useRef<AzanTrack>(AZAN_COLLECTION[0]);
@@ -170,21 +177,42 @@ export function AzanPlayerProvider({ children }: { children: React.ReactNode }) 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const audio = new Audio();
+    audio.preload = 'metadata';
+    audio.volume = 0.9;
     audio.src = activeTrackRef.current.audioUrl;
     audioRef.current = audio;
 
-    audio.onplay = () => setIsPlaying(true);
-    audio.onpause = () => setIsPlaying(false);
+    audio.onplay = () => {
+      setIsPlaying(true);
+      setAudioError(null);
+    };
+    audio.onplaying = () => {
+      setIsBuffering(false);
+      setAudioError(null);
+    };
+    audio.onwaiting = () => setIsBuffering(true);
+    audio.oncanplay = () => setIsBuffering(false);
+    audio.onpause = () => {
+      setIsPlaying(false);
+      setIsBuffering(false);
+    };
     audio.ontimeupdate = () => setCurrentTime(audio.currentTime);
     audio.onloadedmetadata = () => setDuration(audio.duration);
+    audio.onerror = () => {
+      setIsPlaying(false);
+      setIsBuffering(false);
+      setAudioError('Could not load this Adhan audio recording. Please try another track or retry.');
+    };
     audio.onended = () => {
       setIsPlaying(false);
+      setIsBuffering(false);
       setCurrentTime(0);
     };
 
     const handleStopAzan = () => {
       audio.pause();
       setIsPlaying(false);
+      setIsBuffering(false);
     };
     window.addEventListener(STOP_AZAN_EVENT, handleStopAzan);
 
@@ -200,13 +228,18 @@ export function AzanPlayerProvider({ children }: { children: React.ReactNode }) 
     const audio = audioRef.current;
     if (!audio) return;
 
+    setAudioError(null);
     if (activeTrackRef.current.id === track.id) {
       if (isPlayingRef.current) {
         audio.pause();
       } else {
         window.dispatchEvent(new Event(STOP_AYAH_EVENT));
         setHasActiveSession(true);
-        audio.play().catch(console.warn);
+        setIsBuffering(true);
+        audio.play().catch(() => {
+          setIsBuffering(false);
+          setAudioError('Playback was blocked or failed. Click play to retry.');
+        });
       }
       return;
     }
@@ -220,19 +253,34 @@ export function AzanPlayerProvider({ children }: { children: React.ReactNode }) 
 
     if (autoPlay) {
       window.dispatchEvent(new Event(STOP_AYAH_EVENT));
-      audio.play().then(() => setIsPlaying(true)).catch(console.warn);
+      setIsBuffering(true);
+      audio.play().then(() => {
+        setIsPlaying(true);
+        setIsBuffering(false);
+      }).catch(() => {
+        setIsBuffering(false);
+        setAudioError('Playback could not start. Please try again.');
+      });
     }
   }, []);
 
   const togglePlay = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
+    setAudioError(null);
     if (isPlayingRef.current) {
       audio.pause();
     } else {
       window.dispatchEvent(new Event(STOP_AYAH_EVENT));
       setHasActiveSession(true);
-      audio.play().then(() => setIsPlaying(true)).catch(console.warn);
+      setIsBuffering(true);
+      audio.play().then(() => {
+        setIsPlaying(true);
+        setIsBuffering(false);
+      }).catch(() => {
+        setIsBuffering(false);
+        setAudioError('Playback could not start. Please try again.');
+      });
     }
   }, []);
 
@@ -240,6 +288,18 @@ export function AzanPlayerProvider({ children }: { children: React.ReactNode }) 
     setCurrentTime(seconds);
     if (audioRef.current) {
       audioRef.current.currentTime = seconds;
+    }
+  }, []);
+
+  const setVolume = useCallback((vol: number) => {
+    const clamped = Math.min(1, Math.max(0, vol));
+    setVolumeState(clamped);
+    if (audioRef.current) {
+      audioRef.current.volume = clamped;
+      if (clamped > 0 && audioRef.current.muted) {
+        audioRef.current.muted = false;
+        setIsMuted(false);
+      }
     }
   }, []);
 
@@ -254,11 +314,14 @@ export function AzanPlayerProvider({ children }: { children: React.ReactNode }) 
   const restart = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
+    setAudioError(null);
     audio.currentTime = 0;
     setCurrentTime(0);
     window.dispatchEvent(new Event(STOP_AYAH_EVENT));
     setHasActiveSession(true);
-    audio.play().then(() => setIsPlaying(true)).catch(console.warn);
+    audio.play().then(() => setIsPlaying(true)).catch(() => {
+      setAudioError('Playback could not restart. Please try again.');
+    });
   }, []);
 
   const nextTrack = useCallback(() => {
@@ -276,6 +339,7 @@ export function AzanPlayerProvider({ children }: { children: React.ReactNode }) 
   const dismissMiniPlayer = useCallback(() => {
     if (audioRef.current) audioRef.current.pause();
     setIsPlaying(false);
+    setIsBuffering(false);
     setHasActiveSession(false);
   }, []);
 
@@ -285,12 +349,16 @@ export function AzanPlayerProvider({ children }: { children: React.ReactNode }) 
         activeTrack,
         hasActiveSession,
         isPlaying,
+        isBuffering,
+        audioError,
         currentTime,
         duration,
         isMuted,
+        volume,
         selectTrack,
         togglePlay,
         seek,
+        setVolume,
         toggleMute,
         restart,
         nextTrack,

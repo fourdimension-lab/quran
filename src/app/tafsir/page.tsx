@@ -29,6 +29,7 @@ import { Ayah, TafsirEntry } from '@/types/quran';
 import { useAudioPlayer } from '@/lib/audio/audio-player-context';
 import { useLanguage } from '@/lib/language/language-context';
 import { isAyahBookmarked, saveBookmark, saveNote, getStoredNotes } from '@/lib/storage/user-storage';
+import { ProvenanceBadge } from '@/components/ui/ProvenanceBadge';
 
 export default function TafsirPage() {
   const { language, t } = useLanguage();
@@ -386,6 +387,7 @@ export default function TafsirPage() {
               {language === 'bn' ? surahMeta.name_bn : surahMeta.name_en}
             </span>
             <span className="font-arabic text-sm text-[var(--muted-foreground)]">{surahMeta.name_ar}</span>
+            <ProvenanceBadge kind="quran" compact className="hidden sm:inline-flex" />
           </div>
 
           <div className="flex items-center gap-1">
@@ -457,6 +459,9 @@ export default function TafsirPage() {
               </p>
 
               <div className="space-y-2 pt-2 border-t border-[var(--border)]/60">
+                <div className="pb-1">
+                  <ProvenanceBadge kind="translation" compact />
+                </div>
                 {currentAyahObj.translation_bn && (
                   <p className="text-sm sm:text-base text-[var(--foreground)] font-bangla leading-relaxed">
                     {currentAyahObj.translation_bn}
@@ -543,10 +548,10 @@ export default function TafsirPage() {
 
           <Link
             href={`/ai-study?surah=${surahNumber}&ayah=${selectedAyahNumber}`}
-            className="text-xs font-semibold text-[var(--primary)] hover:underline flex items-center gap-1"
+            className="px-2.5 py-1 rounded-full border border-dashed border-amber-400 bg-amber-50 text-amber-950 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-500/70 text-[11px] font-semibold hover:opacity-90 flex items-center gap-1 font-bangla"
           >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>{t('Alem Ai-কে প্রশ্ন করুন', 'Ask Alem Ai')}</span>
+            <Sparkles className="w-3 h-3" />
+            <span>{t('Alem Ai-কে প্রশ্ন (তাফসীর নয়)', 'Ask Alem Ai (AI)')}</span>
           </Link>
         </div>
 
@@ -565,9 +570,12 @@ export default function TafsirPage() {
                     {t('লেখক / সংকলক:', 'Author / Attribution:')} {activeTafsir.author}
                   </p>
                 </div>
-                <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-[var(--primary-light)] text-[var(--primary)] font-semibold">
-                  {activeTafsir.language === 'bn' ? 'বাংলা তাফসীর' : 'English Tafsir'}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ProvenanceBadge kind="tafsir" compact />
+                  <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-[var(--primary-light)] text-[var(--primary)] font-semibold">
+                    {activeTafsir.language === 'bn' ? 'বাংলা তাফসীর' : 'English Tafsir'}
+                  </span>
+                </div>
               </div>
 
               <div className="text-sm sm:text-base text-[var(--foreground)]/90 leading-relaxed whitespace-pre-line font-bangla">
