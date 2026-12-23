@@ -34,6 +34,8 @@ export interface AzanTrack {
   tag_en: string;
 }
 
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
+
 export const AZAN_COLLECTION: AzanTrack[] = [
   {
     id: 'qari-obaidullah',
@@ -43,7 +45,7 @@ export const AZAN_COLLECTION: AzanTrack[] = [
     artist_en: 'Qari Muhammad Obaidullah (Rah.)',
     location_bn: 'বাংলাদেশ টেলিভিশন ও বাংলাদেশ বেতার',
     location_en: 'Bangladesh Television & Bangladesh Betar',
-    audioUrl: '/audio/azan-obaidullah.mp3',
+    audioUrl: `${BASE_PATH}/audio/azan-obaidullah.mp3`,
     duration: '03:12',
     isFeatured: true,
     description_bn: 'বাংলাদেশ টেলিভিশন ও বাংলাদেশ বেতারে সুদীর্ঘ চার দশক ধরে সম্প্রচারিত কালজয়ী সুমধুর আযান যা কোটি বাঙালির হৃদয়ে অমর হয়ে আছে।',
@@ -59,7 +61,7 @@ export const AZAN_COLLECTION: AzanTrack[] = [
     artist_en: 'Sheikh Ali Ahmed Mulla (Bilal of Makkah)',
     location_bn: 'পবিত্র কাবা প্রাঙ্গণ, মক্কা মুকাররমা',
     location_en: 'Holy Kaaba, Makkah Al-Mukarramah',
-    audioUrl: '/audio/azan-makkah.mp3',
+    audioUrl: `${BASE_PATH}/audio/azan-makkah.mp3`,
     duration: '02:47',
     isFeatured: false,
     description_bn: 'মক্কার কাবা চত্বরে চার দশক ধরে প্রতিধ্বনিত বিশ্ববিখ্যাত গমগমে ও ভরাট কণ্ঠের ঐতিহাসিক আযান।',
@@ -75,7 +77,7 @@ export const AZAN_COLLECTION: AzanTrack[] = [
     artist_en: 'Sheikh Essam Bukhari',
     location_bn: 'রওজা শরীফ প্রাঙ্গণ, মদীনা মুনাওয়ারা',
     location_en: 'Prophet’s Mosque, Madinah',
-    audioUrl: '/audio/azan-madinah.mp3',
+    audioUrl: `${BASE_PATH}/audio/azan-madinah.mp3`,
     duration: '02:19',
     isFeatured: false,
     description_bn: 'নবী করীম (সা.)-এর পবিত্র রওজা মোবারকের সান্নিধ্যে উচ্চারিত অত্যন্ত বিনম্র, সুমিষ্ট ও শান্ত সুরের আযান।',
@@ -91,7 +93,7 @@ export const AZAN_COLLECTION: AzanTrack[] = [
     artist_en: 'Sheikh Naji Qazzaz',
     location_bn: 'বাইতুল মুকাদ্দাস, জেরুজালেম',
     location_en: 'Baitul Muqaddas, Jerusalem',
-    audioUrl: '/audio/azan-alaqsa.mp3',
+    audioUrl: `${BASE_PATH}/audio/azan-alaqsa.mp3`,
     duration: '04:05',
     isFeatured: false,
     description_bn: 'মুসলমানদের প্রথম কিবলা পবিত্র মসজিদুল আকসার আকাশ ছুঁয়ে যাওয়া অনন্য হৃদয়স্পর্শী ঐতিহাসিক আযান।',
@@ -107,7 +109,7 @@ export const AZAN_COLLECTION: AzanTrack[] = [
     artist_en: 'Qari Abdul Basit Style',
     location_bn: 'الصلاة خير من النوم সংযোজনসহ',
     location_en: 'With As-Salatu Khayrum Minan-Nawm',
-    audioUrl: '/audio/azan-fajr.mp3',
+    audioUrl: `${BASE_PATH}/audio/azan-fajr.mp3`,
     duration: '02:28',
     isFeatured: false,
     description_bn: 'ভোরের স্নিগ্ধ নির্মল পরিবেশে "ঘুম থেকে সালাত উত্তম" ঘোষণার অত্যন্ত মর্মস্পর্শী আবহ।',
@@ -123,7 +125,7 @@ export const AZAN_COLLECTION: AzanTrack[] = [
     artist_en: 'Classical Egyptian Maqam',
     location_bn: 'আল-আজহার ও কায়রো, মিশর',
     location_en: 'Al-Azhar & Historic Cairo, Egypt',
-    audioUrl: '/audio/azan-egypt.mp3',
+    audioUrl: `${BASE_PATH}/audio/azan-egypt.mp3`,
     duration: '02:35',
     isFeatured: false,
     description_bn: 'ঐতিহাসিক আল-আজহার ও প্রাচীন মিশরের শতবর্ষী মাক্বামভিত্তিক সুরেলা আযান।',
@@ -139,7 +141,7 @@ export const AZAN_COLLECTION: AzanTrack[] = [
     artist_en: 'Sultan Ahmed Mosque (Blue Mosque)',
     location_bn: 'ইস্তাম্বুল, তুরস্ক',
     location_en: 'Istanbul, Turkey',
-    audioUrl: '/audio/azan-turkey.mp3',
+    audioUrl: `${BASE_PATH}/audio/azan-turkey.mp3`,
     duration: '02:41',
     isFeatured: false,
     description_bn: 'অটোমান ঐতিহ্যবাহী সেগাহ ও হিজায সুরধারায় গাওয়া অপরূপ মেলোডিয়াস আযান।',
