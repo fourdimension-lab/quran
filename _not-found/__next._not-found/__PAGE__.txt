@@ -1,0 +1,58 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/0umf92h1sb77c.js"
+3:"/_next/static/chunks/3xr3jjdwshwt0.js"
+4:"/_next/static/chunks/0d7x65el4_pdb.js"
+5:"/_next/static/chunks/09vmis8q7l3fu.js"
+6:"LanguageProvider"
+7:I[41842,["$2","$3","$4","$5"],"$6"]
+8:"AudioPlayerProvider"
+9:I[64186,["$2","$3","$4","$5"],"$8"]
+a:"AzanPlayerProvider"
+b:I[80658,["$2","$3","$4","$5"],"$a"]
+c:"$Sreact.suspense"
+d:I[3265,["$2","$3","$4","$5"],"Navbar"]
+e:I[39756,["$2","$3","$4","$5"],"default"]
+f:I[37457,["$2","$3","$4","$5"],"default"]
+10:"PersistentAudioBar"
+11:I[6315,["$2","$3","$4","$5"],"$10"]
+12:I[27795,["$2","$3","$4","$5"],"MobileNav"]
+13:"FloatingAlemAiButton"
+14:I[14063,["$2","$3","$4","$5"],"$13"]
+15:"PwaInstallPrompt"
+16:I[84893,["$2","$3","$4","$5"],"$15"]
+17:I[58234,["$2","$3","$4","$5"],"Footer"]
+1e:I[97367,["$2","$3","$4","$5"],"OutletBoundary"]
+21:"ViewportBoundary"
+22:I[97367,["$2","$3","$4","$5"],"$21"]
+23:"MetadataBoundary"
+24:I[97367,["$2","$3","$4","$5"],"$23"]
+:HL["/_next/static/chunks/2c62p10z-w78p.css","style"]
+:HL["/_next/static/chunks/3eqcfknp9ioi-.css","style"]
+19:X
+1c:X
+1c:C
+1d:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":"$0:t:t:d:r:props:children:1:props:children:1:props:children:props:children:props:children:props:children:1:props:children:props:children:props:notFound:0:1:props:style","children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":"$0:t:t:d:r:props:children:1:props:children:1:props:children:props:children:props:children:props:children:1:props:children:props:children:props:notFound:0:1:props:children:props:children:1:props:style","children":404}],["$","div",null,{"style":"$0:t:t:d:r:props:children:1:props:children:1:props:children:props:children:props:children:props:children:1:props:children:props:children:props:notFound:0:1:props:children:props:children:2:props:style","children":["$","h2",null,{"style":"$0:t:t:d:r:props:children:1:props:children:1:props:children:props:children:props:children:props:children:1:props:children:props:children:props:notFound:0:1:props:children:props:children:2:props:children:props:style","children":"This page could not be found."}]}]]}]}]],null,["$","$L1e",null,{"children":["$","$c",null,{"name":"Next.MetadataOutlet","children":"$@1f"}]}]]}],"p":"$@20","v":null,"s":"$19"}}]]
+1a:[["children",{"s":"/_not-found","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$Le",null,{"parallelRouterKey":"children","template":["$","$Lf",null,{}]}]]}],"p":"$@1b","v":"$1c","s":"$19"},"c":"$Q1d"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/2c62p10z-w78p.css","precedence":"next"}],["$","link","1",{"rel":"stylesheet","href":"/_next/static/chunks/3eqcfknp9ioi-.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/0umf92h1sb77c.js","async":true}],["$","script","script-1",{"src":"/_next/static/chunks/3xr3jjdwshwt0.js","async":true}],["$","script","script-2",{"src":"/_next/static/chunks/0d7x65el4_pdb.js","async":true}],["$","script","script-3",{"src":"/_next/static/chunks/09vmis8q7l3fu.js","async":true}]],["$","html",null,{"lang":"bn","className":"h-full antialiased scroll-smooth ODW2ua_variable qAIR8a_variable moNdTq_variable _5rppYG_variable","children":[["$","head",null,{"children":["$","script",null,{"async":true,"src":"https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8575731546488429","crossOrigin":"anonymous"}]}],["$","body",null,{"className":"min-h-full flex flex-col bg-[var(--background)] text-[var(--foreground)] transition-colors overflow-x-clip w-full max-w-full relative","children":["$","$L7",null,{"children":["$","$L9",null,{"children":["$","$Lb",null,{"children":[["$","$c",null,{"fallback":["$","div",null,{"className":"h-14 border-b border-[var(--border)] bg-[var(--background)]"}],"children":["$","$Ld",null,{}]}],["$","div",null,{"className":"flex-1","children":["$","$c",null,{"fallback":["$","div",null,{"className":"min-h-[50vh] flex items-center justify-center p-8","children":["$","div",null,{"className":"w-7 h-7 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin"}]}],"children":["$","$Le",null,{"parallelRouterKey":"children","template":["$","$Lf",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}]}],["$","$L11",null,{}],["$","$c",null,{"fallback":null,"children":["$","$L12",null,{}]}],["$","$L14",null,{}],["$","$L16",null,{}],["$","$L17",null,{}]]}]}]}]}]]}]]}],"p":"$@18","v":null,"s":"$19"},"c":"$Q1a"},"h":{"r":["$","$1","h",{"children":[["$","meta",null,{"name":"robots","content":"noindex"}],["$","$L22",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#0b3d2e"}]]}],["$","$L24",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$c",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Quranly — পবিত্র কুরআন পড়ুন, বুঝুন ও শুনুন · Alem Ai"}],["$","meta","1",{"name":"description","content":"A serene Mushaf-inspired Quran reader with verified Uthmani text, Bangla & English translations, tap-for-word analysis, source-attributed Tafsir, Adhan player, and Alem Ai."}],["$","meta","2",{"name":"author","content":"Al-Quran Platform Team"}],["$","link","3",{"rel":"manifest","href":"/manifest.json"}],["$","meta","4",{"name":"keywords","content":"Quran,Al-Quran,Quranly,Alem Ai,Tafsir,Quran Bangla,Quran English,Word by word Quran,Adhan,Azan,Hifz"}],["$","meta","5",{"name":"mobile-web-app-capable","content":"yes"}],["$","meta","6",{"name":"apple-mobile-web-app-title","content":"Quranly"}],["$","meta","7",{"name":"apple-mobile-web-app-status-bar-style","content":"default"}],["$","meta","8",{"property":"og:title","content":"Quranly — পবিত্র কুরআন পড়ুন, বুঝুন ও শুনুন"}],["$","meta","9",{"property":"og:description","content":"Mushaf-inspired Quran reader with Uthmani text, Bangla & English translations, Tafsir, Adhan player, and Alem Ai."}],"$L25","$L26","$L27","$L28","$L29","$L2a","$L2b","$L2c","$L2d","$L2e","$L2f"]}]}],null]}],"$L30"]}],"p":"$@31","v":null,"s":"$19"}},"a":"$@32","u":"$@33","b":"E-KnmqDN_p8TqessDU6_K"}
+34:I[27201,["$2","$3","$4","$5"],"IconMark"]
+1f:null
+25:["$","meta","10",{"property":"og:site_name","content":"Quranly"}]
+26:["$","meta","11",{"property":"og:type","content":"website"}]
+27:["$","meta","12",{"name":"twitter:card","content":"summary_large_image"}]
+28:["$","meta","13",{"name":"twitter:title","content":"Quranly — পবিত্র কুরআন পড়ুন, বুঝুন ও শুনুন"}]
+29:["$","meta","14",{"name":"twitter:description","content":"Read, understand & listen to the Holy Quran with Tafsir, Adhan collection, and Alem Ai."}]
+2a:["$","link","15",{"rel":"shortcut icon","href":"/favicon.ico"}]
+2b:["$","link","16",{"rel":"icon","href":"/favicon.ico?favicon.453b_pde-4jeq.ico","sizes":"64x64","type":"image/x-icon"}]
+2c:["$","link","17",{"rel":"icon","href":"/icon.svg","type":"image/svg+xml"}]
+2d:["$","link","18",{"rel":"icon","href":"/favicon.ico","sizes":"any"}]
+2e:["$","link","19",{"rel":"apple-touch-icon","href":"/apple-touch-icon.png"}]
+2f:["$","$L34","20",{}]
+30:["$","meta",null,{"name":"next-size-adjust","content":""}]
+19:300
+33:true
+19:C
+32:0
+1b:"$undefined"
+18:"$undefined"
+31:"$undefined"
+20:"$undefined"

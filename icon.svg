@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none" role="img" aria-label="Quranly icon">
+  <defs>
+    <linearGradient id="ql-icon-bg" x1="20" y1="12" x2="236" y2="244" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0E4A37" />
+      <stop offset="55%" stop-color="#0A3A2B" />
+      <stop offset="100%" stop-color="#052118" />
+    </linearGradient>
+    <radialGradient id="ql-icon-glow" cx="50%" cy="38%" r="48%">
+      <stop offset="0%" stop-color="#1A654D" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#0A3A2B" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="ql-icon-gold" x1="58" y1="18" x2="198" y2="238" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E8CD91" />
+      <stop offset="48%" stop-color="#CCA761" />
+      <stop offset="100%" stop-color="#9E7A38" />
+    </linearGradient>
+    <linearGradient id="ql-icon-gold-soft" x1="58" y1="120" x2="198" y2="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DFC181" />
+      <stop offset="50%" stop-color="#C8A25A" />
+      <stop offset="100%" stop-color="#A8823E" />
+    </linearGradient>
+    <linearGradient id="ql-icon-page-l" x1="60" y1="126" x2="125" y2="188" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDF8EC" />
+      <stop offset="78%" stop-color="#F6EED9" />
+      <stop offset="100%" stop-color="#E9DEC1" />
+    </linearGradient>
+    <linearGradient id="ql-icon-page-r" x1="196" y1="126" x2="131" y2="188" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDF8EC" />
+      <stop offset="78%" stop-color="#F6EED9" />
+      <stop offset="100%" stop-color="#E9DEC1" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded Emerald App Icon Canvas -->
+  <rect width="256" height="256" rx="56" fill="url(#ql-icon-bg)" />
+  <rect width="256" height="256" rx="56" fill="url(#ql-icon-glow)" />
+  <rect x="2" y="2" width="252" height="252" rx="54" stroke="#C9A86A" stroke-opacity="0.18" stroke-width="2" />
+
+  <!-- Outer Pointed Islamic Arch Frame -->
+  <path
+    d="M128 24 C104 49 69 78 69 116 L69 214 Q69 221 76 221 L180 221 Q187 221 187 214 L187 116 C187 78 152 49 128 24 Z"
+    stroke="url(#ql-icon-gold)"
+    stroke-width="8.5"
+    stroke-linejoin="round"
+    fill="none"
+  />
+
+  <!-- Four-Point Compass Star inside Arch -->
+  <path
+    d="M128 57 L133.5 75.5 L152 81 L133.5 86.5 L128 105 L122.5 86.5 L104 81 L122.5 75.5 Z"
+    fill="url(#ql-icon-gold)"
+  />
+  <circle cx="128" cy="81" r="3.4" fill="#0B3D2E" />
+
+  <!-- Open Mushaf Gold Cover -->
+  <path
+    d="M49 118 Q92 106 128 127 Q164 106 207 118 L207 200 Q164 186 128 208 Q92 186 49 200 Z"
+    fill="url(#ql-icon-gold-soft)"
+  />
+
+  <!-- Cream Open Pages -->
+  <path
+    d="M59 127 Q94 117 125 134 L125 196 Q94 178 59 189 Z"
+    fill="url(#ql-icon-page-l)"
+  />
+  <path
+    d="M197 127 Q162 117 131 134 L131 196 Q162 178 197 189 Z"
+    fill="url(#ql-icon-page-r)"
+  />
+
+  <!-- Center Spine Accent -->
+  <line x1="128" y1="127" x2="128" y2="206" stroke="#B68F47" stroke-width="3.2" stroke-linecap="round" />
+
+  <!-- Subtle Curved Quran Lines (Left Page) -->
+  <path d="M71 143 Q93 137 113 144" stroke="#456A5C" stroke-width="5" stroke-linecap="round" fill="none" />
+  <path d="M71 158 Q93 152 113 159" stroke="#456A5C" stroke-width="5" stroke-linecap="round" fill="none" />
+  <path d="M71 173 Q93 167 113 174" stroke="#456A5C" stroke-width="5" stroke-linecap="round" fill="none" />
+
+  <!-- Subtle Curved Quran Lines (Right Page) -->
+  <path d="M143 144 Q163 137 185 143" stroke="#456A5C" stroke-width="5" stroke-linecap="round" fill="none" />
+  <path d="M143 159 Q163 152 185 158" stroke="#456A5C" stroke-width="5" stroke-linecap="round" fill="none" />
+  <path d="M143 174 Q163 167 185 173" stroke="#456A5C" stroke-width="5" stroke-linecap="round" fill="none" />
+
+  <!-- Crossed Wooden Rehal Stand (back leg + crossing shadow + front leg) -->
+  <line x1="171" y1="199" x2="85" y2="229" stroke="#8C6A2E" stroke-width="11.5" stroke-linecap="round" />
+  <line x1="171" y1="199" x2="85" y2="229" stroke="url(#ql-icon-gold)" stroke-width="9" stroke-linecap="round" />
+  <line x1="112" y1="208.5" x2="144" y2="219.5" stroke="#06251B" stroke-opacity="0.28" stroke-width="13" stroke-linecap="round" />
+  <line x1="85" y1="199" x2="171" y2="229" stroke="#8C6A2E" stroke-width="11.5" stroke-linecap="round" />
+  <line x1="85" y1="199" x2="171" y2="229" stroke="url(#ql-icon-gold)" stroke-width="9" stroke-linecap="round" />
+</svg>
