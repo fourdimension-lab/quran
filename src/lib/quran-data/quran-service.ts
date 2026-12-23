@@ -210,22 +210,34 @@ export async function getWordOccurrences(
   return results;
 }
 
+function normalizeSearch(str: string): string {
+  return str
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/ী/g, 'ি')
+    .replace(/ূ/g, 'ু')
+    .replace(/য়/g, 'য')
+    .replace(/[-_]/g, '')
+    .trim();
+}
+
 /**
  * Global search across cached authentic text, translations, transliteration, and all 114 Surah names
  */
 export async function searchQuran(query: string, options?: { surah?: number; juz?: number; limit?: number }) {
   if (!query || query.trim().length === 0) return { surahs: [], ayahs: [] };
   const q = query.toLowerCase().trim();
+  const qNorm = normalizeSearch(query);
   const limit = options?.limit || 20;
 
   const matchingSurahs = SURAHS_DATA.filter((s) =>
     s.number.toString() === q ||
-    s.name_en.toLowerCase().includes(q) ||
-    s.name_transliteration.toLowerCase().includes(q) ||
-    s.name_bn.includes(q) ||
-    s.translation_en.toLowerCase().includes(q) ||
-    s.translation_bn.includes(q) ||
-    s.name_ar.includes(q)
+    normalizeSearch(s.name_en).includes(qNorm) ||
+    normalizeSearch(s.name_transliteration).includes(qNorm) ||
+    normalizeSearch(s.name_bn).includes(qNorm) ||
+    normalizeSearch(s.translation_en).includes(qNorm) ||
+    normalizeSearch(s.translation_bn).includes(qNorm) ||
+    normalizeSearch(s.name_ar).includes(qNorm)
   ).slice(0, 5);
 
   const matchingAyahs: Ayah[] = [];

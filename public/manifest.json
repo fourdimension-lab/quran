@@ -1,12 +1,18 @@
 {
-  "name": "Al-Quran Platform",
+  "name": "Al-Quran — পবিত্র কুরআন",
   "short_name": "Al-Quran",
-  "description": "An Intelligent, Interactive Quran Platform for Reading, Study, and Reflection",
+  "description": "A serene Mushaf-inspired Quran reader with Bangla & English translations, Tafsir, Adhan player, and Alem Ai.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#09130e",
-  "theme_color": "#0f5132",
+  "background_color": "#fdf8ee",
+  "theme_color": "#0b3d2e",
   "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
     {
       "src": "/favicon.ico",
       "sizes": "64x64 32x32 24x24 16x16",

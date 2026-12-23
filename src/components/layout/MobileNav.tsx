@@ -1,49 +1,87 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookOpen, FileText, Volume2, Bookmark, Sparkles } from 'lucide-react';
+import { Home, BookOpen, Search, Radio, Bookmark } from 'lucide-react';
 import { useLanguage } from '@/lib/language/language-context';
+import { GlobalSearchModal } from '@/components/search/GlobalSearchModal';
 
 export function MobileNav() {
   const pathname = usePathname();
-  const { language } = useLanguage();
-
-  const items = [
-    { href: '/read/1', label: language === 'bn' ? 'পড়ুন' : 'Read', icon: BookOpen, match: (p: string) => p === '/' || p.startsWith('/read') },
-    { href: '/tafsir', label: language === 'bn' ? 'তাফসীর' : 'Tafsir', icon: FileText, match: (p: string) => p.startsWith('/tafsir') },
-    { href: '/listen', label: language === 'bn' ? 'শুনুন' : 'Listen', icon: Volume2, match: (p: string) => p.startsWith('/listen') },
-    { href: '/study', label: language === 'bn' ? 'সংগ্রহ' : 'Saved', icon: Bookmark, match: (p: string) => p.startsWith('/study') },
-    { href: '/ai-study', label: 'Alem Ai', icon: Sparkles, match: (p: string) => p.startsWith('/ai-study') || p.startsWith('/ai-search') },
-  ];
+  const { language, t } = useLanguage();
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   return (
-    <nav
-      className="lg:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-[var(--border)] bg-[var(--card)]/96 backdrop-blur-md"
-      aria-label="Mobile navigation"
-    >
-      <div className="grid grid-cols-5 h-14">
-        {items.map((item) => {
-          const Icon = item.icon;
-          const isActive = item.match(pathname);
+    <>
+      <nav
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-[var(--border)] nav-glass"
+        aria-label="Mobile navigation"
+      >
+        <div className="grid grid-cols-5 h-14">
+          <Link
+            href="/"
+            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium font-bangla ${
+              pathname === '/' ? 'text-[var(--primary)] dark:text-[var(--gold)] font-semibold' : 'text-[var(--muted-foreground)]'
+            }`}
+          >
+            <Home className="w-4 h-4" />
+            <span>{t('হোম', 'Home')}</span>
+          </Link>
 
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
-                isActive
-                  ? 'text-[var(--primary)] font-semibold'
-                  : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              <span className="leading-none">{item.label}</span>
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
+          <Link
+            href="/read"
+            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium font-bangla ${
+              pathname.startsWith('/read') ? 'text-[var(--primary)] dark:text-[var(--gold)] font-semibold' : 'text-[var(--muted-foreground)]'
+            }`}
+          >
+            <BookOpen className="w-4 h-4" />
+            <span>{t('সূরা', 'Surahs')}</span>
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => setIsSearchOpen(true)}
+            className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-[var(--muted-foreground)] hover:text-[var(--primary)] cursor-pointer font-bangla"
+          >
+            <Search className="w-4 h-4" />
+            <span>{t('খুঁজুন', 'Search')}</span>
+          </button>
+
+          <Link
+            href="/#azan"
+            onClick={(e) => {
+              if (pathname === '/') {
+                const el = document.getElementById('azan');
+                if (el) {
+                  e.preventDefault();
+                  el.scrollIntoView({ behavior: 'smooth' });
+                }
+              }
+            }}
+            className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-[var(--muted-foreground)] hover:text-[var(--primary)] font-bangla"
+          >
+            <Radio className="w-4 h-4" />
+            <span>{t('আযান', 'Adhan')}</span>
+          </Link>
+
+          <Link
+            href="/study"
+            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium font-bangla ${
+              pathname.startsWith('/study') ? 'text-[var(--primary)] dark:text-[var(--gold)] font-semibold' : 'text-[var(--muted-foreground)]'
+            }`}
+          >
+            <Bookmark className="w-4 h-4" />
+            <span>{t('বুকমার্ক', 'Saved')}</span>
+          </Link>
+        </div>
+      </nav>
+
+      <GlobalSearchModal
+        isOpen={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+        language={language}
+      />
+    </>
   );
 }

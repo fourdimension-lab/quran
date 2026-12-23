@@ -116,14 +116,19 @@ export function Navbar() {
       <header className="sticky top-0 z-40 w-full nav-glass border-b border-[var(--border)] transition-colors">
         <div className="max-w-[1440px] mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
 
-          {/* Left: Clean Brand Mark */}
-          <Link href="/" className="flex items-center gap-2 shrink-0 group">
-            <span className="w-8 h-8 rounded-xl bg-[var(--primary)] text-white flex items-center justify-center shadow-xs">
+          {/* Left: Quranly Brand Emblem */}
+          <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
+            <span className="relative w-9 h-9 rounded-xl bg-[#0b3d2e] border border-[#c9a86a]/60 text-[#c9a86a] flex items-center justify-center shadow-xs">
               <BookOpen className="w-4 h-4" />
             </span>
-            <span className="text-lg font-bold tracking-tight text-[var(--primary)]">
-              Quran
-            </span>
+            <div className="flex flex-col leading-none">
+              <span className="text-lg font-bold tracking-tight text-[var(--primary)] dark:text-[#fdf8ee]">
+                Quranly
+              </span>
+              <span className="text-[10px] font-medium text-[var(--gold-dark)] dark:text-[var(--gold)] font-bangla tracking-wide">
+                কুরআন
+              </span>
+            </div>
           </Link>
 
           {/* Center: Minimal Icon Navigation (matching reference calm bar) */}

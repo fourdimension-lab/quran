@@ -13,13 +13,17 @@ import {
   Gauge,
   BookOpen,
   Loader2,
-  AlertCircle
+  AlertCircle,
+  Radio
 } from 'lucide-react';
 import { useAudioPlayer } from '@/lib/audio/audio-player-context';
+import { useAzanPlayer } from '@/lib/audio/azan-player-context';
 import { RECITERS_DATA } from '@/lib/quran-data/reciters';
 import { getSurahByNumber } from '@/lib/quran-data/surahs';
+import { useLanguage } from '@/lib/language/language-context';
 
 export function PersistentAudioBar() {
+  const { language } = useLanguage();
   const {
     isPlaying,
     isBuffering,
@@ -41,6 +45,8 @@ export function PersistentAudioBar() {
     setRepeat
   } = useAudioPlayer();
 
+  const azan = useAzanPlayer();
+
   const [showReciterList, setShowReciterList] = useState(false);
   const [showAyahJumper, setShowAyahJumper] = useState(false);
   const [jumpInput, setJumpInput] = useState('');
@@ -54,6 +60,78 @@ export function PersistentAudioBar() {
     const secs = Math.floor(sec % 60);
     return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
   };
+
+  // Sticky Mini Adhan Player whenever user has an active Adhan session (and Quran recitation isn't playing)
+  if (azan.hasActiveSession && !isPlaying) {
+    return (
+      <div className="fixed bottom-14 lg:bottom-0 left-0 right-0 z-35 bg-[#0b3d2e] text-[#fdf8ee] border-t border-[#c9a86a]/40 shadow-lg">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-5 py-2 flex items-center gap-3">
+          <div className="w-8 h-8 rounded-full bg-[#c9a86a]/20 border border-[#c9a86a]/50 text-[#c9a86a] flex items-center justify-center shrink-0">
+            <Radio className="w-4 h-4" />
+          </div>
+
+          <div className="min-w-0 sm:w-52">
+            <div className="text-xs font-semibold truncate font-bangla">
+              {language === 'bn' ? azan.activeTrack.title_bn : azan.activeTrack.title_en}
+            </div>
+            <div className="text-[10px] text-[#e7cf9a] truncate">
+              {language === 'bn' ? azan.activeTrack.artist_bn : azan.activeTrack.artist_en}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={azan.prevTrack}
+              className="p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
+              aria-label="Previous Adhan"
+            >
+              <SkipBack className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={azan.togglePlay}
+              className="w-8 h-8 rounded-full bg-[#c9a86a] hover:bg-[#d8bc82] text-[#0b3d2e] flex items-center justify-center transition-colors cursor-pointer"
+              aria-label={azan.isPlaying ? 'Pause Adhan' : 'Play Adhan'}
+            >
+              {azan.isPlaying ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current translate-x-[1px]" />}
+            </button>
+            <button
+              type="button"
+              onClick={azan.nextTrack}
+              className="p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
+              aria-label="Next Adhan"
+            >
+              <SkipForward className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="flex-1 hidden sm:flex items-center gap-2 text-[10px] font-mono text-[#fdf8ee]/75 min-w-0">
+            <span>{formatTime(azan.currentTime)}</span>
+            <input
+              type="range"
+              min={0}
+              max={azan.duration || 100}
+              value={azan.currentTime}
+              onChange={(e) => azan.seek(Number(e.target.value))}
+              aria-label="Seek Adhan"
+              className="w-full h-1 bg-white/20 rounded-lg appearance-none cursor-pointer accent-[#c9a86a]"
+            />
+            <span>{azan.duration > 0 ? formatTime(azan.duration) : azan.activeTrack.duration}</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={azan.dismissMiniPlayer}
+            className="p-1.5 rounded-lg hover:bg-white/10 text-[#fdf8ee]/75 hover:text-white cursor-pointer shrink-0 ml-auto"
+            aria-label="Close Adhan player"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const handleRepeatCycle = () => {
     if (repeatMode === 'none') setRepeat('single');
@@ -69,7 +147,7 @@ export function PersistentAudioBar() {
   };
 
   return (
-    <div className="fixed bottom-14 lg:bottom-0 left-0 right-0 z-35 bg-[var(--card)]/96 backdrop-blur-md border-t border-[var(--border)] transition-colors">
+    <div className="fixed bottom-14 lg:bottom-0 left-0 right-0 z-35 nav-glass border-t border-[var(--border)] transition-colors">
       {/* Compact Ayah Jumper Popover */}
       {showAyahJumper && (
         <div className="absolute left-3 sm:left-6 bottom-full mb-2 w-72 sm:w-80 p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-xl space-y-3 z-50">
@@ -86,7 +164,7 @@ export function PersistentAudioBar() {
             </button>
           </div>
 
-          <div className="p-2.5 rounded-xl bg-[var(--primary-light)] text-[var(--primary)] flex items-center gap-2.5 text-xs font-semibold">
+          <div className="p-2.5 rounded-xl bg-[var(--gold-light)] text-[var(--gold-foreground)] flex items-center gap-2.5 text-xs font-semibold">
             <BookOpen className="w-4 h-4 shrink-0" />
             <span className="truncate">
               {currentSurah}:{currentAyah} — {surahMeta?.name_en} ({surahMeta?.name_ar})
@@ -134,7 +212,7 @@ export function PersistentAudioBar() {
                 className={`h-7 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                   currentAyah === vNum
                     ? 'bg-[var(--primary)] text-white'
-                    : 'bg-[var(--muted)] hover:bg-[var(--primary-light)] text-[var(--foreground)]'
+                    : 'bg-[var(--muted)] hover:bg-[var(--gold-light)] text-[var(--foreground)]'
                 }`}
               >
                 {vNum}
@@ -144,7 +222,6 @@ export function PersistentAudioBar() {
         </div>
       )}
 
-      {/* Subtle audio error notice */}
       {audioError && (
         <div className="px-4 py-1 bg-rose-50 dark:bg-rose-950/60 border-b border-rose-200 dark:border-rose-900 text-[11px] text-rose-700 dark:text-rose-200 flex items-center justify-center gap-1.5">
           <AlertCircle className="w-3.5 h-3.5 shrink-0" />
@@ -153,16 +230,14 @@ export function PersistentAudioBar() {
       )}
 
       <div className="max-w-[1440px] mx-auto px-3 sm:px-5 py-1.5 flex items-center gap-3">
-        {/* Verse badge */}
         <button
           onClick={() => setShowAyahJumper((prev) => !prev)}
-          className="px-2.5 h-8 rounded-xl bg-[var(--primary-light)] hover:bg-[var(--primary)] hover:text-white text-[var(--primary)] flex items-center justify-center font-semibold text-xs shrink-0 transition-colors cursor-pointer"
+          className="px-2.5 h-8 rounded-xl bg-[var(--gold-light)] text-[var(--gold-foreground)] hover:bg-[var(--primary)] hover:text-white flex items-center justify-center font-semibold text-xs shrink-0 transition-colors cursor-pointer"
           title="Jump to any Ayah in this Surah"
         >
           {currentSurah}:{currentAyah}
         </button>
 
-        {/* Surah + Qari */}
         <div className="min-w-0 hidden sm:block sm:w-44">
           <div className="text-xs font-semibold text-[var(--foreground)] truncate">
             {surahMeta?.name_en}
@@ -172,12 +247,10 @@ export function PersistentAudioBar() {
           </div>
         </div>
 
-        {/* Playback controls */}
         <div className="flex items-center gap-1 shrink-0">
           <button
             onClick={previousAyah}
             className="p-1.5 rounded-lg hover:bg-[var(--muted)] text-[var(--foreground)] transition-colors cursor-pointer"
-            title="Previous Ayah"
             aria-label="Previous Ayah"
           >
             <SkipBack className="w-3.5 h-3.5" />
@@ -186,7 +259,6 @@ export function PersistentAudioBar() {
           <button
             onClick={togglePlay}
             className="w-8 h-8 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white flex items-center justify-center transition-colors cursor-pointer"
-            title={isPlaying ? 'Pause' : 'Play'}
             aria-label={isPlaying ? 'Pause' : 'Play'}
           >
             {isBuffering ? (
@@ -201,14 +273,12 @@ export function PersistentAudioBar() {
           <button
             onClick={nextAyah}
             className="p-1.5 rounded-lg hover:bg-[var(--muted)] text-[var(--foreground)] transition-colors cursor-pointer"
-            title="Next Ayah"
             aria-label="Next Ayah"
           >
             <SkipForward className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        {/* Timeline */}
         <div className="flex-1 flex items-center gap-2 text-[10px] font-mono text-[var(--muted-foreground)] min-w-0">
           <span className="hidden xs:inline">{formatTime(currentTime)}</span>
           <input
@@ -218,12 +288,11 @@ export function PersistentAudioBar() {
             value={currentTime}
             onChange={(e) => seek(Number(e.target.value))}
             aria-label="Seek audio"
-            className="w-full h-1 bg-[var(--border)] rounded-lg appearance-none cursor-pointer accent-[var(--primary)]"
+            className="w-full h-1 bg-[var(--border)] rounded-lg appearance-none cursor-pointer accent-[var(--gold)]"
           />
           <span className="hidden xs:inline">{formatTime(duration)}</span>
         </div>
 
-        {/* Speed, Repeat, Reciter */}
         <div className="flex items-center gap-1 text-xs shrink-0">
           <button
             onClick={handleSpeedCycle}
@@ -238,7 +307,7 @@ export function PersistentAudioBar() {
             onClick={handleRepeatCycle}
             className={`px-2 py-1 rounded-lg border transition-colors flex items-center gap-1 cursor-pointer ${
               repeatMode !== 'none'
-                ? 'bg-[var(--primary-light)] text-[var(--primary)] border-[var(--primary)]/40'
+                ? 'bg-[var(--gold-light)] text-[var(--gold-foreground)] border-[var(--gold)]/40'
                 : 'border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--muted)]'
             }`}
             title={`Repeat: ${repeatMode}`}

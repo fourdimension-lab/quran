@@ -2,27 +2,27 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
-  BookOpen,
-  Layers,
-  Compass,
-  Sparkles,
-  GraduationCap,
-  ArrowRight,
   Play,
   Search,
+  ArrowRight,
+  BookOpen,
+  Layers,
   Headphones,
-  FileText,
+  Sparkles,
   Bookmark,
-  ShieldCheck
+  Volume2,
+  Languages
 } from 'lucide-react';
 import { SURAHS_DATA, getSurahByNumber } from '@/lib/quran-data/surahs';
 import { QURANIC_VOCABULARY_DATA } from '@/lib/quran-data/vocabulary';
 import { getStoredProgress } from '@/lib/storage/user-storage';
-import { useAudioPlayer } from '@/lib/audio/audio-player-context';
 import { useLanguage } from '@/lib/language/language-context';
 import { AzanPlayerSection } from '@/components/audio/AzanPlayerSection';
+import { DailyAyahShareCard, DailyAyahItem } from '@/components/home/DailyAyahShareCard';
+import { GlobalSearchModal } from '@/components/search/GlobalSearchModal';
+
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 function getDayOfYear(): number {
   const today = new Date();
@@ -31,16 +31,62 @@ function getDayOfYear(): number {
   );
 }
 
-const POPULAR_SURAH_NUMBERS = [1, 2, 18, 36, 55, 56, 67, 112];
+const POPULAR_SURAH_NUMBERS = [1, 2, 18, 36, 55, 67];
+
+const DAILY_AYAHS: DailyAyahItem[] = [
+  {
+    surah: 94,
+    ayah: 6,
+    surah_name_bn: 'আশ-শারহ',
+    surah_name_en: 'Ash-Sharh',
+    text_ar: 'إِنَّ مَعَ ٱلْعُسْرِ يُسْرًا',
+    text_bn: 'নিশ্চয়ই কষ্টের সাথে স্বস্তি রয়েছে।',
+    text_en: 'Indeed, with hardship [will be] ease.'
+  },
+  {
+    surah: 1,
+    ayah: 2,
+    surah_name_bn: 'আল-ফাতিহা',
+    surah_name_en: 'Al-Fatihah',
+    text_ar: 'ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ',
+    text_bn: 'সমস্ত প্রশংসা আল্লাহর জন্য, যিনি সকল সৃষ্টির প্রতিপালক।',
+    text_en: '[All] praise is [due] to Allah, Lord of the worlds.'
+  },
+  {
+    surah: 2,
+    ayah: 153,
+    surah_name_bn: 'আল-বাক্বারাহ',
+    surah_name_en: 'Al-Baqarah',
+    text_ar: 'يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ ٱسْتَعِينُوا۟ بِٱلصَّبْرِ وَٱلصَّلَوٰةِ ۚ إِنَّ ٱللَّهَ مَعَ ٱلصَّٰبِرِينَ',
+    text_bn: 'হে মুমিনগণ! ধৈর্য ও সালাতের মাধ্যমে সাহায্য প্রার্থনা করো। নিশ্চয় আল্লাহ ধৈর্যশীলদের সাথে আছেন।',
+    text_en: 'O you who have believed, seek help through patience and prayer. Indeed, Allah is with the patient.'
+  },
+  {
+    surah: 2,
+    ayah: 255,
+    surah_name_bn: 'আল-বাক্বারাহ',
+    surah_name_en: 'Al-Baqarah',
+    text_ar: 'ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ',
+    text_bn: 'আল্লাহ, তিনি ছাড়া কোনো সত্য উপাস্য নেই; তিনি চিরঞ্জীব, সর্বসত্তার ধারক।',
+    text_en: 'Allah — there is no deity except Him, the Ever-Living, the Sustainer of existence.'
+  },
+  {
+    surah: 112,
+    ayah: 1,
+    surah_name_bn: 'আল-ইখলাস',
+    surah_name_en: 'Al-Ikhlas',
+    text_ar: 'قُلْ هُوَ ٱللَّهُ أَحَدٌ',
+    text_bn: 'বলুন, "তিনিই আল্লাহ, একক ও অদ্বিতীয়।"',
+    text_en: 'Say, "He is Allah, [who is] One."'
+  }
+];
 
 export default function HomePage() {
-  const router = useRouter();
   const { language, t } = useLanguage();
-  const { playAyah } = useAudioPlayer();
 
   const [dayIndex, setDayIndex] = useState(0);
-  const [searchQuery, setSearchQuery] = useState('');
   const [lastRead, setLastRead] = useState<{ surah: number; ayah: number }>({ surah: 1, ayah: 1 });
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -57,412 +103,358 @@ export default function HomePage() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  const handleHeroSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    const raw = searchQuery.trim();
-    if (!raw) return;
-
-    // Support direct surah:ayah reference like 2:255
-    const refMatch = raw.match(/^(\d{1,3}):(\d{1,3})$/);
-    if (refMatch) {
-      const s = Number(refMatch[1]);
-      const a = Number(refMatch[2]);
-      const meta = getSurahByNumber(s);
-      if (meta && a >= 1 && a <= meta.verses_count) {
-        router.push(`/read/${s}#ayah-${s}-${a}`);
-        return;
-      }
-    }
-
-    const queryNum = parseInt(raw, 10);
-    if (!isNaN(queryNum) && queryNum >= 1 && queryNum <= 114 && queryNum.toString() === raw) {
-      router.push(`/read/${queryNum}`);
-      return;
-    }
-
-    const matched = SURAHS_DATA.find(
-      (s) =>
-        s.name_en.toLowerCase().includes(raw.toLowerCase()) ||
-        s.name_bn.includes(raw) ||
-        s.name_ar.includes(raw)
-    );
-    if (matched) {
-      router.push(`/read/${matched.number}`);
-    } else {
-      router.push(`/read?q=${encodeURIComponent(raw)}`);
-    }
-  };
-
-  const dailyAyahsPool = [
-    {
-      surah: 1,
-      ayah: 2,
-      text_ar: 'ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ',
-      text_en: '[All] praise is [due] to Allah, Lord of the worlds.',
-      text_bn: 'সমস্ত প্রশংসা আল্লাহর জন্য, যিনি সকল সৃষ্টির প্রতিপালক।'
-    },
-    {
-      surah: 2,
-      ayah: 153,
-      text_ar: 'يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ ٱسْتَعِينُوا۟ بِٱلصَّبْرِ وَٱلصَّلَوٰةِ ۚ إِنَّ ٱللَّهَ مَعَ ٱلصَّٰبِرِينَ',
-      text_en: 'O you who have believed, seek help through patience and prayer. Indeed, Allah is with the patient.',
-      text_bn: 'হে মুমিনগণ! ধৈর্য ও সালাতের মাধ্যমে সাহায্য প্রার্থনা করো। নিশ্চয় আল্লাহ ধৈর্যশীলদের সাথে আছেন।'
-    },
-    {
-      surah: 2,
-      ayah: 255,
-      text_ar: 'ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ',
-      text_en: 'Allah — there is no deity except Him, the Ever-Living, the Sustainer of existence.',
-      text_bn: 'আল্লাহ, তিনি ছাড়া কোনো সত্য উপাস্য নেই; তিনি চিরঞ্জীব, সর্বসত্তার ধারক।'
-    },
-    {
-      surah: 94,
-      ayah: 5,
-      text_ar: 'فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا',
-      text_en: 'For indeed, with hardship [will be] ease.',
-      text_bn: 'নিশ্চয় কষ্টের সাথেই রয়েছে স্বস্তি।'
-    },
-    {
-      surah: 112,
-      ayah: 1,
-      text_ar: 'قُلْ هُوَ ٱللَّهُ أَحَدٌ',
-      text_en: 'Say, "He is Allah, [who is] One."',
-      text_bn: 'বলুন, "তিনিই আল্লাহ, একক ও অদ্বিতীয়।"'
-    }
-  ];
-
-  const dailyAyah = dailyAyahsPool[dayIndex % dailyAyahsPool.length];
+  const dailyAyah = DAILY_AYAHS[dayIndex % DAILY_AYAHS.length];
   const dailyWord = QURANIC_VOCABULARY_DATA[dayIndex % QURANIC_VOCABULARY_DATA.length];
   const lastReadMeta = getSurahByNumber(lastRead.surah) || SURAHS_DATA[0];
+  const readProgressPct = Math.min(100, Math.max(4, Math.round((lastRead.ayah / lastReadMeta.verses_count) * 100)));
   const popularSurahs = POPULAR_SURAH_NUMBERS.map((n) => getSurahByNumber(n)).filter(
     (s): s is NonNullable<typeof s> => Boolean(s)
   );
 
   return (
-    <div className="space-y-12 pb-20">
+    <div className="space-y-12 sm:space-y-16 pb-20">
 
-      {/* 1. HERO SECTION & QURAN SEARCH */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12">
-        <div className="rounded-3xl bg-[var(--card)] border border-[var(--border)] p-6 sm:p-10 lg:p-12 text-center space-y-6">
-          <div className="font-arabic text-2xl sm:text-3xl text-[var(--gold)] select-none">
-            بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
-          </div>
+      {/* 1. SACRED QURANLY MUSHAF HERO (2-column editorial layout) */}
+      <section className="relative overflow-hidden border-b border-[var(--border)] bg-[var(--background)]">
+        <div className="absolute inset-0 bg-islamic-pattern opacity-85 pointer-events-none" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(201,168,106,0.12)_0%,transparent_55%)] pointer-events-none" />
 
-          <div className="space-y-3 max-w-3xl mx-auto">
-            <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-[var(--foreground)] leading-tight">
-              {t('পবিত্র কুরআন পড়ুন, বুঝুন ও শুনুন', 'Read, Reflect & Listen to the Holy Quran')}
-            </h1>
-            <p className="text-sm sm:text-base text-[var(--muted-foreground)] font-bangla leading-relaxed max-w-2xl mx-auto">
-              {t(
-                'উসমানী লিপি, বাংলা ও ইংরেজি অনুবাদ, শব্দে শব্দে অর্থ, উৎস-ভিত্তিক তাফসীর এবং Alem Ai সহ একটি শান্ত ও সুশৃঙ্খল কুরআন পাঠ অভিজ্ঞতা।',
-                'A serene, distraction-free Quran reader with Uthmani text, bilingual translations, word-by-word meanings, source-attributed Tafsir, and Alem Ai.'
-              )}
-            </p>
-          </div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-12 sm:pb-16 relative z-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
 
-          {/* Search Input */}
-          <form onSubmit={handleHeroSearch} className="max-w-xl mx-auto">
-            <div className="flex items-center p-1.5 rounded-full bg-[var(--background)] border border-[var(--border)] focus-within:border-[var(--primary)] transition-colors">
-              <Search className="w-4 h-4 ml-3.5 mr-2 text-[var(--muted-foreground)] shrink-0" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t('সূরার নাম, নম্বর বা আয়াত (যেমন: 2:255, আল-ফাতিহা)...', 'Search Surah, number, or ayah (e.g. 2:255, Al-Kahf)...')}
-                className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] outline-none font-bangla"
-              />
-              <button
-                type="submit"
-                className="px-5 py-2 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-semibold transition-colors shrink-0 cursor-pointer"
+            {/* LEFT: Sacred Typography, Headline, Two Buttons & 3 Key Pillars */}
+            <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
+              <p
+                className="font-arabic text-3xl sm:text-4xl text-gold-gradient select-none leading-[1.8]"
+                dir="rtl"
               >
-                {t('অনুসন্ধান', 'Search')}
-              </button>
+                بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
+              </p>
+
+              <h1 className="text-4xl sm:text-5xl xl:text-[3.5rem] font-bold tracking-tight leading-[1.2] text-[var(--primary)] dark:text-[#fdf8ee] font-bangla-serif">
+                {language === 'bn' ? (
+                  <>
+                    কুরআন পড়ুন, <br />
+                    হৃদয়ে <span className="text-[var(--gold-dark)] dark:text-[var(--gold)]">প্রশান্তি</span> আনুন
+                  </>
+                ) : (
+                  <>
+                    Read the Quran, <br />
+                    Bring <span className="text-[var(--gold-dark)] dark:text-[var(--gold)]">Serenity</span> to Your Heart
+                  </>
+                )}
+              </h1>
+
+              <p className="text-sm sm:text-base text-[var(--muted-foreground)] font-bangla leading-relaxed max-w-lg mx-auto lg:mx-0">
+                {t(
+                  'সহজ, সুন্দর ও নির্ভুল বাংলা অনুবাদসহ প্রতিদিন কুরআন পড়ার অভ্যাস গড়ুন — যেকোনো সময়, যেকোনো জায়গায়।',
+                  'Build a peaceful daily habit of reading, understanding, and listening to the Holy Quran with authentic translations and Tafsir.'
+                )}
+              </p>
+
+              {/* Two Clean Buttons */}
+              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
+                <Link
+                  href={`/read/${lastRead.surah}`}
+                  className="px-6 py-3 rounded-full bg-[#0b3d2e] hover:bg-[#082d22] text-[#fdf8ee] text-sm font-semibold inline-flex items-center gap-2 shadow-md transition-colors font-bangla"
+                >
+                  <BookOpen className="w-4 h-4 text-[#c9a86a]" />
+                  <span>{t('পড়া শুরু করুন', 'Start Reading')}</span>
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => setIsSearchOpen(true)}
+                  className="px-6 py-3 rounded-full border border-[var(--border)] bg-[var(--card)] hover:border-[var(--gold)] text-[var(--foreground)] text-sm font-semibold inline-flex items-center gap-2 shadow-xs transition-colors cursor-pointer font-bangla"
+                >
+                  <Search className="w-4 h-4 text-[var(--gold-dark)] dark:text-[var(--gold)]" />
+                  <span>{t('সূরা খুঁজুন', 'Find Surah')}</span>
+                </button>
+              </div>
+
+              {/* Clean 3-Stat Strip */}
+              <div className="pt-4 border-t border-[var(--border)]/80 grid grid-cols-3 gap-3 max-w-md mx-auto lg:mx-0 text-left">
+                <div className="flex items-center gap-2">
+                  <BookOpen className="w-4 h-4 text-[var(--gold-dark)] dark:text-[var(--gold)] shrink-0" />
+                  <div className="leading-tight">
+                    <div className="text-xs font-bold text-[var(--foreground)] font-bangla">{t('১১৪টি সূরা', '114 Surahs')}</div>
+                    <div className="text-[10px] text-[var(--muted-foreground)] font-bangla">{t('সম্পূর্ণ কুরআন', 'Complete')}</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Languages className="w-4 h-4 text-[var(--gold-dark)] dark:text-[var(--gold)] shrink-0" />
+                  <div className="leading-tight">
+                    <div className="text-xs font-bold text-[var(--foreground)] font-bangla">{t('বাংলা অনুবাদ', 'Bangla & EN')}</div>
+                    <div className="text-[10px] text-[var(--muted-foreground)] font-bangla">{t('তাইসীরুল কুরআন', 'Saheeh Int.')}</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Volume2 className="w-4 h-4 text-[var(--gold-dark)] dark:text-[var(--gold)] shrink-0" />
+                  <div className="leading-tight">
+                    <div className="text-xs font-bold text-[var(--foreground)] font-bangla">{t('অডিওসহ', 'With Audio')}</div>
+                    <div className="text-[10px] text-[var(--muted-foreground)] font-bangla">{t('সুমধুর তিলাওয়াত', '6 Reciters')}</div>
+                  </div>
+                </div>
+              </div>
             </div>
-          </form>
 
-          {/* Primary Actions */}
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-            <Link
-              href={`/read/${lastRead.surah}`}
-              className="px-5 py-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors"
-            >
-              <BookOpen className="w-4 h-4" />
-              <span>{t('কুরআন পড়ুন', 'Start Reading')}</span>
-            </Link>
-            <Link
-              href="/read"
-              className="px-5 py-2.5 rounded-full border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--muted)] text-[var(--foreground)] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors"
-            >
-              <span>{t('১১৪ সূরার তালিকা', 'Browse 114 Surahs')}</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+            {/* RIGHT: Emerald Arch Framed Open Quran Artwork */}
+            <div className="lg:col-span-6 flex justify-center lg:justify-end">
+              <div className="relative w-full max-w-[390px] sm:max-w-[430px] aspect-[4/5] rounded-t-full rounded-b-3xl overflow-hidden border-2 border-[#c9a86a]/70 bg-[#0b3d2e] shadow-2xl">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`${BASE_PATH}/images/quranly-hero.jpg`}
+                  alt="Open Holy Quran on carved wooden rehal stand"
+                  className="w-full h-full object-cover"
+                />
+                {/* Top calligraphy overlay in the emerald arch */}
+                <div className="absolute top-10 sm:top-12 left-0 right-0 text-center pointer-events-none px-4">
+                  <span className="font-arabic text-2xl sm:text-3xl text-[#e8d09f] drop-shadow-sm select-none">
+                    ٱقْرَأْ بِٱسْمِ رَبِّكَ
+                  </span>
+                </div>
+                {/* Soft bottom vignette */}
+                <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0b3d2e]/70 to-transparent pointer-events-none" />
+              </div>
+            </div>
+
           </div>
-
-          {/* Factual Source Transparency (no unsupported 5.0 or 100% badges) */}
-          <p className="text-[11px] text-[var(--muted-foreground)] pt-2 font-bangla flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-[var(--primary)]" />
-            <span>{t('কুরআন অধ্যয়নে নির্ভরযোগ্য তথ্যসূত্র ও স্বচ্ছ উৎস-উল্লেখ:', 'Transparent source attribution:')}</span>
-            <span>Tanzil / Quran.com API v4 · Taisirul Quran · Saheeh International · EveryAyah</span>
-          </p>
         </div>
       </section>
 
-      {/* 2. CONTINUE READING */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-[var(--primary-light)] text-[var(--primary)] flex items-center justify-center shrink-0">
-              <Bookmark className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-                {t('যেখান থেকে শেষ করেছিলেন', 'Continue Reading')}
-              </div>
-              <div className="text-base font-bold text-[var(--foreground)]">
-                {lastReadMeta.number}. {language === 'bn' ? lastReadMeta.name_bn : lastReadMeta.name_en} · {t(`আয়াত ${lastRead.ayah}`, `Ayah ${lastRead.ayah}`)}
-              </div>
-            </div>
-          </div>
+      {/* 2. CONTINUE READING CARD + DEEP EMERALD DAILY AYAH CARD */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => playAyah(lastRead.surah, lastRead.ayah)}
-              className="px-3.5 py-2 rounded-xl border border-[var(--border)] hover:bg-[var(--muted)] text-xs font-semibold text-[var(--foreground)] inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Play className="w-3.5 h-3.5 text-[var(--primary)]" />
-              <span>{t('শুনুন', 'Listen')}</span>
-            </button>
-            <Link
-              href={`/read/${lastRead.surah}#ayah-${lastRead.surah}-${lastRead.ayah}`}
-              className="px-4 py-2 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
-            >
-              <span>{t('পড়া চালিয়ে যান', 'Resume')}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+        {/* Left: Continue Reading Card with Emerald Thumbnail & Progress Bar */}
+        <div className="lg:col-span-6 rounded-3xl bg-[var(--card)] border border-[var(--border)] p-5 sm:p-6 flex flex-col justify-between space-y-4 shadow-xs">
+          <div className="flex items-center justify-between text-xs">
+            <span className="inline-flex items-center gap-1.5 font-bold text-[var(--foreground)] font-bangla">
+              <Bookmark className="w-4 h-4 text-[var(--gold-dark)] dark:text-[var(--gold)]" />
+              <span>{t('চালিয়ে পড়ুন', 'Continue Reading')}</span>
+            </span>
+            <Link href="/study" className="text-[var(--primary)] dark:text-[var(--gold)] font-semibold hover:underline inline-flex items-center gap-1">
+              <span>{t('সব দেখুন', 'View all')}</span>
+              <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+            {/* Emerald Surah Calligraphy Thumbnail */}
+            <div className="sm:col-span-5 rounded-2xl bg-[#0b3d2e] text-[#fdf8ee] p-5 flex flex-col items-center justify-center text-center relative overflow-hidden min-h-[145px]">
+              <div className="absolute inset-0 bg-islamic-pattern opacity-30 pointer-events-none" />
+              <div className="relative z-10 font-arabic text-2xl sm:text-3xl text-[#e7cf9a] leading-relaxed">
+                سُورَةُ {lastReadMeta.name_ar}
+              </div>
+              <div className="relative z-10 text-xs font-medium text-[#fdf8ee]/85 mt-1 font-bangla">
+                {language === 'bn' ? lastReadMeta.name_bn : lastReadMeta.name_en}
+              </div>
+              <div className="relative z-10 text-[10px] text-[#c9a86a] mt-0.5 font-bangla">
+                {t(`আয়াত ${lastRead.ayah}`, `Ayah ${lastRead.ayah}`)}
+              </div>
+            </div>
+
+            {/* Metadata, Progress Bar & CTA */}
+            <div className="sm:col-span-7 space-y-3">
+              <div>
+                <h2 className="text-lg font-bold text-[var(--foreground)] font-bangla">
+                  {t(`সূরা ${lastReadMeta.name_bn}`, `Surah ${lastReadMeta.name_en}`)}
+                </h2>
+                <p className="text-xs text-[var(--muted-foreground)] font-bangla">
+                  {lastReadMeta.revelation_place === 'Meccan' ? t('মাক্কী সূরা', 'Makki Surah') : t('মাদানী সূরা', 'Madani Surah')} · {lastReadMeta.verses_count} {t('আয়াত', 'ayahs')}
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="w-full h-2 rounded-full bg-[var(--muted)] overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[#0b3d2e] dark:bg-[#c9a86a] transition-all"
+                    style={{ width: `${readProgressPct}%` }}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-[var(--muted-foreground)] font-bangla">
+                  <span>{t(`শেষ পড়া: আয়াত ${lastRead.ayah}`, `Last read: Ayah ${lastRead.ayah}`)}</span>
+                  <span className="font-semibold text-[var(--primary)] dark:text-[var(--gold)]">{readProgressPct}%</span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 pt-1">
+                <Link
+                  href={`/read/${lastRead.surah}#ayah-${lastRead.surah}-${lastRead.ayah}`}
+                  className="flex-1 py-2.5 px-4 rounded-full bg-[#0b3d2e] hover:bg-[#082d22] text-[#fdf8ee] text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors font-bangla"
+                >
+                  <Play className="w-3.5 h-3.5 fill-[#c9a86a] text-[#c9a86a]" />
+                  <span>{t('পড়া চালিয়ে যান', 'Resume Reading')}</span>
+                </Link>
+                <Link
+                  href="/study"
+                  className="w-9 h-9 rounded-full border border-[var(--border)] hover:border-[var(--gold)] flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--primary)] shrink-0"
+                  title={t('বুকমার্ক', 'Bookmarks')}
+                  aria-label="Saved bookmarks"
+                >
+                  <Bookmark className="w-4 h-4" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Deep Emerald Shareable Daily Ayah Card */}
+        <div className="lg:col-span-6">
+          <DailyAyahShareCard ayah={dailyAyah} />
         </div>
       </section>
 
-      {/* 3. POPULAR SURAHS (Compact — full 114 list lives on /read) */}
+      {/* 3. POPULAR SURAHS STRIP */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-xl font-bold text-[var(--foreground)] tracking-tight">
-              {t('জনপ্রিয় সূরাসমূহ', 'Popular Surahs')}
+            <h2 className="text-xl sm:text-2xl font-bold text-[var(--foreground)] tracking-tight font-bangla">
+              {t('জনপ্রিয় সূরা', 'Popular Surahs')}
             </h2>
-            <p className="text-xs text-[var(--muted-foreground)] font-bangla">
-              {t('দ্রুত পাঠ ও তিলাওয়াতের জন্য সর্বাধিক পঠিত সূরাগুলো', 'Quick access to frequently recited chapters')}
+            <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--gold-dark)] dark:text-[var(--gold)] font-semibold">
+              POPULAR SURAHS
             </p>
           </div>
           <Link
             href="/read"
-            className="text-xs font-semibold text-[var(--primary)] hover:underline inline-flex items-center gap-1 shrink-0"
+            className="text-xs font-semibold text-[var(--primary)] dark:text-[var(--gold)] hover:underline inline-flex items-center gap-1 shrink-0 font-bangla"
           >
-            <span>{t('সকল ১১৪ সূরা', 'View all 114 Surahs')}</span>
+            <span>{t('সব সূরা দেখুন', 'View all 114')}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {popularSurahs.map((surah) => (
             <Link
               key={surah.number}
               href={`/read/${surah.number}`}
-              className="p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors flex items-center justify-between gap-3 group"
+              className="p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] hover:border-[var(--gold)] transition-all space-y-3 group"
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="w-8 h-8 rounded-lg bg-[var(--primary-light)] text-[var(--primary)] text-xs font-bold flex items-center justify-center shrink-0">
-                  {surah.number}
+              <div className="flex items-center justify-between gap-2">
+                <span className="w-7 h-7 rounded-lg rotate-45 bg-[var(--gold-light)] border border-[var(--gold)]/45 flex items-center justify-center shrink-0">
+                  <span className="-rotate-45 text-[11px] font-bold text-[var(--gold-foreground)]">
+                    {surah.number}
+                  </span>
                 </span>
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold text-[var(--foreground)] group-hover:text-[var(--primary)] truncate">
-                    {language === 'bn' ? surah.name_bn : surah.name_en}
-                  </div>
-                  <div className="text-[11px] text-[var(--muted-foreground)] truncate">
-                    {surah.verses_count} {t('আয়াত', 'ayah')} · {surah.revelation_place}
-                  </div>
+                <span className="font-arabic text-xl text-[var(--primary)] dark:text-[var(--gold)] truncate">
+                  {surah.name_ar}
+                </span>
+              </div>
+
+              <div className="space-y-0.5">
+                <div className="text-sm font-bold text-[var(--foreground)] group-hover:text-[var(--primary)] font-bangla truncate">
+                  {language === 'bn' ? surah.name_bn : surah.name_en}
+                </div>
+                <div className="text-[11px] text-[var(--muted-foreground)] truncate">
+                  {language === 'bn' ? surah.name_en : surah.translation_en}
                 </div>
               </div>
-              <span className="font-arabic text-lg text-[var(--muted-foreground)] group-hover:text-[var(--primary)] shrink-0">
-                {surah.name_ar}
-              </span>
+
+              <div className="pt-2 border-t border-[var(--border)]/70 flex items-center justify-between text-[10px] text-[var(--muted-foreground)]">
+                <span>
+                  {surah.revelation_place === 'Meccan' ? t('মাক্কী', 'Makki') : t('মাদানী', 'Madani')} · {surah.verses_count} {t('আয়াত', 'v')}
+                </span>
+                <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+              </div>
             </Link>
           ))}
         </div>
       </section>
 
-      {/* 4. DAILY AYAH & DAILY VOCABULARY */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="p-6 rounded-2xl bg-[var(--card)] border border-[var(--border)] flex flex-col justify-between space-y-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--primary)] uppercase tracking-wider">
-              {t('দৈনিক আয়াত', 'Daily Ayah')}
-            </span>
-            <button
-              type="button"
-              onClick={() => playAyah(dailyAyah.surah, dailyAyah.ayah)}
-              className="w-8 h-8 rounded-full bg-[var(--primary-light)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
-              title="Play ayah"
-            >
-              <Play className="w-3.5 h-3.5" />
-            </button>
+      {/* 4. STUDY TOOLS (4 BIG TILES) + DAILY WORD */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {[
+              {
+                href: '/listen',
+                icon: Headphones,
+                title: t('তিলাওয়াত', 'Recitation'),
+                desc: t('৬ জন প্রসিদ্ধ ক্বারীর আয়াতভিত্তিক তিলাওয়াত ও রিপিট সুবিধা।', '6 renowned reciters with auto-scroll & repeat.')
+              },
+              {
+                href: '/word-by-word',
+                icon: Layers,
+                title: t('শব্দে শব্দে', 'Word-by-Word'),
+                desc: t('যেকোনো আরবি শব্দে ট্যাপ করে বাংলা-ইংরেজি অর্থ, মূলধাতু ও ব্যাকরণ।', 'Tap any Arabic word for bilingual meaning, root & grammar.')
+              },
+              {
+                href: '/tafsir',
+                icon: BookOpen,
+                title: t('তাফসীর', 'Tafsir'),
+                desc: t('আহসানুল বায়ান ও ইবনে কাসীরের উৎস-ভিত্তিক প্রামাণ্য ব্যাখ্যা।', 'Attributed Ahsanul Bayaan & Ibn Kathir commentaries.')
+              },
+              {
+                href: '/ai-study',
+                icon: Sparkles,
+                title: 'Alem Ai',
+                desc: t('কুরআন ও তাফসীর উৎস-উল্লেখসহ নির্ভরযোগ্য উত্তর।', 'Trusted answers citing Ibn Kathir & Ahsanul Bayaan.')
+              }
+            ].map((tile) => {
+              const Icon = tile.icon;
+              return (
+                <Link
+                  key={tile.href}
+                  href={tile.href}
+                  className="p-5 rounded-3xl bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition-all flex items-start gap-4 group"
+                >
+                  <div className="w-11 h-11 rounded-2xl bg-[var(--primary-light)] text-[var(--primary)] group-hover:bg-[#0b3d2e] group-hover:text-[#c9a86a] flex items-center justify-center shrink-0 transition-colors">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="text-base font-bold text-[var(--foreground)] font-bangla">{tile.title}</h3>
+                    <p className="text-xs text-[var(--muted-foreground)] leading-relaxed font-bangla">{tile.desc}</p>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
-          <div className="space-y-2.5">
-            <p className="font-arabic text-2xl sm:text-3xl text-[var(--foreground)] text-right leading-[2.2]" dir="rtl">
-              {dailyAyah.text_ar}
-            </p>
-            <p className="text-sm text-[var(--foreground)] font-bangla leading-relaxed">
-              {language === 'bn' ? dailyAyah.text_bn : dailyAyah.text_en}
-            </p>
-          </div>
-          <div className="pt-3 border-t border-[var(--border)] flex items-center justify-between text-xs">
-            <span className="text-[var(--muted-foreground)]">Quran {dailyAyah.surah}:{dailyAyah.ayah}</span>
-            <Link
-              href={`/tafsir?surah=${dailyAyah.surah}&ayah=${dailyAyah.ayah}`}
-              className="font-semibold text-[var(--primary)] hover:underline inline-flex items-center gap-1"
-            >
-              <span>{t('তাফসীর পড়ুন', 'Read Tafsir')}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        </div>
 
-        <div className="p-6 rounded-2xl bg-[var(--card)] border border-[var(--border)] flex flex-col justify-between space-y-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--primary)] uppercase tracking-wider">
-              {t('দৈনিক কুরআনিক শব্দ', 'Daily Quranic Word')}
-            </span>
-            <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--muted)] text-[var(--muted-foreground)]">
-              {dailyWord.frequency}× {t('কুরআনে', 'in Quran')}
-            </span>
-          </div>
-          <div className="text-center space-y-1.5 py-2">
-            <div className="font-arabic text-4xl font-bold text-[var(--foreground)]">{dailyWord.arabic}</div>
-            <div className="text-xs font-medium text-[var(--primary)]">{dailyWord.transliteration}</div>
-            <div className="text-base font-semibold text-[var(--foreground)] font-bangla">
-              {language === 'bn' ? dailyWord.meaning_bn : dailyWord.meaning_en}
+          {/* Daily Quranic Word Card */}
+          <div className="lg:col-span-4 rounded-3xl bg-[var(--card)] border border-[var(--border)] p-6 flex flex-col justify-between space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--gold-dark)] dark:text-[var(--gold)]">
+                {t('দৈনিক শব্দ', 'Daily Word')}
+              </span>
+              <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-[var(--muted)] text-[var(--muted-foreground)]">
+                {dailyWord.frequency}× {t('কুরআনে', 'in Quran')}
+              </span>
+            </div>
+
+            <div className="text-center space-y-1.5 py-1">
+              <div className="font-arabic text-5xl text-[var(--primary)] dark:text-[var(--gold)] leading-[1.8]">
+                {dailyWord.arabic}
+              </div>
+              <div className="text-xs font-medium text-[var(--gold-dark)] dark:text-[var(--gold)]">
+                {dailyWord.transliteration}
+              </div>
+              <div className="text-lg font-semibold text-[var(--foreground)] font-bangla-serif">
+                {language === 'bn' ? dailyWord.meaning_bn : dailyWord.meaning_en}
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-[var(--border)] flex items-center justify-between text-xs">
+              <span className="text-[var(--muted-foreground)]">
+                Root: <span className="font-arabic text-sm text-[var(--foreground)]">{dailyWord.root}</span>
+              </span>
+              <Link href="/learn" className="font-semibold text-[var(--primary)] dark:text-[var(--gold)] hover:underline inline-flex items-center gap-1">
+                <span>{t('ফ্ল্যাশকার্ড', 'Flashcards')}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
           </div>
-          <div className="pt-3 border-t border-[var(--border)] flex items-center justify-between text-xs">
-            <span className="text-[var(--muted-foreground)]">
-              Root: <span className="font-arabic font-semibold text-[var(--foreground)]">{dailyWord.root}</span>
-            </span>
-            <Link href="/learn" className="font-semibold text-[var(--primary)] hover:underline inline-flex items-center gap-1">
-              <span>{t('ফ্ল্যাশকার্ড অনুশীলন', 'Practice Flashcards')}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
         </div>
       </section>
 
-      {/* 5–9. UNIFIED STUDY SUITE (Reading & Listening, Word-by-Word, Tafsir & Topics, Flashcards, Alem Ai) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
-        <div>
-          <h2 className="text-xl font-bold text-[var(--foreground)] tracking-tight">
-            {t('কুরআন অধ্যয়নের বিভাগসমূহ', 'Explore Study Features')}
-          </h2>
-          <p className="text-xs text-[var(--muted-foreground)] font-bangla">
-            {t('তিলাওয়াত, শব্দে শব্দে অর্থ, তাফসীর, ফ্ল্যাশকার্ড ও Alem Ai', 'Reading, audio recitation, word-by-word analysis, Tafsir, flashcards, and Alem Ai')}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[
-            {
-              href: '/listen',
-              icon: Headphones,
-              title: t('তিলাওয়াত ও অডিও স্টুডিও', 'Reading & Audio Studio'),
-              desc: t('মিশারী আল-আফাসী, সুদাইস, হুসারীসহ ৬ জন ক্বারীর আয়াতভিত্তিক তিলাওয়াত ও রিপিট সুবিধা।', 'Verse-by-verse recitation from 6 renowned reciters with repeat, speed control, and fallback mirrors.')
-            },
-            {
-              href: '/word-by-word',
-              icon: Layers,
-              title: t('শব্দে শব্দে অর্থ', 'Word-by-Word Learning'),
-              desc: t('প্রতিটি আরবি শব্দের বাংলা ও ইংরেজি অর্থ, উচ্চারণ এবং মূলধাতু (Root) বিশ্লেষণ।', 'Click any Arabic word to inspect pronunciation, bilingual meanings, and root morphology.')
-            },
-            {
-              href: '/tafsir',
-              icon: FileText,
-              title: t('তাফসীর (আহসানুল বায়ান ও ইবনে কাসীর)', 'Source-Attributed Tafsir'),
-              desc: t('আয়াতভিত্তিক বাংলা ও ইংরেজি তাফসীর স্পষ্ট লেখক ও উৎস-উল্লেখসহ।', 'Browse Tafsir Ahsanul Bayaan and Ibn Kathir with clear author attribution and ayah navigation.')
-            },
-            {
-              href: '/topics',
-              icon: Compass,
-              title: t('বিষয়ভিত্তিক কুরআন', 'Topics Explorer'),
-              desc: t('তাওহীদ, নবীগণ, সালাত, ধৈর্য, দান ও ন্যায়বিচার সম্পর্কিত সাজানো আয়াতসমূহ।', 'Curated verses organized across Tawhid, Prophets, Prayer, Charity, Patience, and Justice.')
-            },
-            {
-              href: '/learn',
-              icon: GraduationCap,
-              title: t('শব্দভাণ্ডার ও ফ্ল্যাশকার্ড', 'Vocabulary Flashcards'),
-              desc: t('কুরআনের সর্বাধিক ব্যবহৃত শব্দসমূহ অনুশীলনের জন্য ফ্ল্যাশকার্ড ও কুইজ।', 'Learn high-frequency Quranic vocabulary using spaced-repetition flashcards and quizzes.')
-            },
-            {
-              href: '/ai-study',
-              icon: Sparkles,
-              title: 'Alem Ai',
-              desc: t('কুরআনের আয়াত ও তাফসীর তথ্যসূত্রসহ প্রশ্নের উত্তর দেওয়ার জন্য Alem Ai সহকারী।', 'Ask Alem Ai study questions with canonical Quran citations and clear scholarly disclaimers.')
-            }
-          ].map((card) => {
-            const Icon = card.icon;
-            return (
-              <Link
-                key={card.href}
-                href={card.href}
-                className="p-5 rounded-2xl bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors space-y-3 group"
-              >
-                <div className="w-9 h-9 rounded-xl bg-[var(--primary-light)] text-[var(--primary)] flex items-center justify-center">
-                  <Icon className="w-4 h-4" />
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-sm font-bold text-[var(--foreground)] group-hover:text-[var(--primary)] transition-colors">
-                    {card.title}
-                  </h3>
-                  <p className="text-xs text-[var(--muted-foreground)] leading-relaxed font-bangla">
-                    {card.desc}
-                  </p>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 10. TRADITIONAL BANGLADESHI AZAN COLLECTION */}
+      {/* 5. SPOTIFY-STYLE ADHAN COLLECTION */}
       <AzanPlayerSection />
 
-      {/* 11. SOURCES & ATTRIBUTION SUMMARY */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-6 space-y-4">
-          <div className="space-y-1">
-            <h2 className="text-base font-bold text-[var(--foreground)]">
-              {t('তথ্যসূত্র ও স্বচ্ছ উৎস-উল্লেখ', 'Data Sources & Attribution')}
-            </h2>
-            <p className="text-xs text-[var(--muted-foreground)] font-bangla">
-              {t(
-                'এই প্ল্যাটফর্মে প্রদর্শিত কুরআনিক পাঠ, অনুবাদ, তাফসীর ও অডিও নিচের স্বীকৃত উৎসসমূহ থেকে ব্যবহৃত।',
-                'Quranic script, translations, tafsir commentaries, and recitations are attributed to the following established sources.'
-              )}
-            </p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-            {[
-              { label: t('আরবি পাঠ', 'Arabic Script'), value: 'Uthmani Script via Tanzil.net / Quran.com API v4' },
-              { label: t('অনুবাদ', 'Translations'), value: 'Taisirul Quran (BN) · Saheeh International (EN)' },
-              { label: t('তাফসীর', 'Tafsir Sources'), value: 'Ahsanul Bayaan (BN) · Ibn Kathir (EN/BN)' },
-              { label: t('অডিও তিলাওয়াত', 'Audio CDNs'), value: 'EveryAyah · Quran.com · Islamic Network' }
-            ].map((item) => (
-              <div key={item.label} className="p-3 rounded-xl bg-[var(--muted)]/60 border border-[var(--border)] space-y-0.5">
-                <div className="font-semibold text-[var(--foreground)]">{item.label}</div>
-                <div className="text-[11px] text-[var(--muted-foreground)]">{item.value}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
+      <GlobalSearchModal
+        isOpen={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+        language={language}
+      />
     </div>
   );
 }

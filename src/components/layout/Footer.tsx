@@ -16,14 +16,14 @@ export function Footer() {
           {/* Brand Info */}
           <div className="space-y-3 md:col-span-1">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 via-teal-700 to-emerald-950 flex items-center justify-center text-white font-arabic font-bold text-xl border border-amber-400/40 shadow-xs">
-                <span className="text-amber-300 drop-shadow-sm select-none">قرآن</span>
+              <div className="w-10 h-10 rounded-xl bg-[#0b3d2e] border border-[#c9a86a]/60 flex items-center justify-center text-[#c9a86a] font-arabic font-bold text-xl shadow-xs">
+                <span className="select-none">قرآن</span>
               </div>
               <div className="flex flex-col">
-                <span className="text-base font-extrabold text-[var(--foreground)] tracking-tight">
-                  {t('আল-কুরআন প্ল্যাটফর্ম', 'Al-Quran Platform')}
+                <span className="text-base font-bold text-[var(--foreground)] tracking-tight">
+                  Quranly
                 </span>
-                <span className="text-[10px] text-[var(--muted-foreground)] font-arabic">القرآن الكريم • Smart Reader</span>
+                <span className="text-[10px] text-[var(--gold-dark)] dark:text-[var(--gold)] font-bangla">কুরআন · Al-Quran Platform</span>
               </div>
             </div>
             <p className="leading-relaxed text-xs">

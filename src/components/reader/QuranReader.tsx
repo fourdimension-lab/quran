@@ -21,7 +21,11 @@ import {
   Radio,
   AlertCircle,
   Loader2,
-  Layers
+  Layers,
+  Moon,
+  Sun,
+  Maximize2,
+  Minimize2
 } from 'lucide-react';
 import { Ayah, QuranWord, AISearchResult } from '@/types/quran';
 import { SURAHS_DATA, getSurahByNumber } from '@/lib/quran-data/surahs';
@@ -114,11 +118,28 @@ export function QuranReader({
   const [activeWordByWordAyah, setActiveWordByWordAyah] = useState<number | null>(initialActiveWordByWordAyah);
 
   // Display preferences
-  const [arabicFontSize, setArabicFontSize] = useState(30);
+  const [arabicFontSize, setArabicFontSize] = useState(32);
   const [showEnglish, setShowEnglish] = useState(true);
   const [showBangla, setShowBangla] = useState(true);
   const [showTransliteration, setShowTransliteration] = useState(false);
-  const [showWordByWord, setShowWordByWord] = useState(true);
+  const [showWordByWord, setShowWordByWord] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
+  const [isDark, setIsDark] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setIsDark(document.documentElement.classList.contains('dark'));
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const toggleDarkMode = () => {
+    const next = !isDark;
+    setIsDark(next);
+    localStorage.setItem('alquran_theme', next ? 'dark' : 'light');
+    if (next) document.documentElement.classList.add('dark');
+    else document.documentElement.classList.remove('dark');
+  };
 
   // Modals / Drawers
   const [selectedWord, setSelectedWord] = useState<QuranWord | null>(null);
@@ -303,21 +324,17 @@ export function QuranReader({
   const suggestedQuestions = useMemo(() => {
     if (language === 'bn') {
       return [
-        `সূরা ${currentSurah.name_bn}-এর মূল বার্তা কী?`,
-        selectedAyahNums.length > 0
-          ? `নির্বাচিত আয়াতের তাফসীর ও শিক্ষা ব্যাখ্যা করুন`
-          : `সূরা ${currentSurah.name_bn} নাযিলের প্রেক্ষাপট কী?`,
-        'এই সূরা থেকে আমাদের জন্য কী শিক্ষা রয়েছে?'
+        'এই আয়াতের তাফসীর সহজে বুঝিয়ে দাও',
+        'এই সূরার মূল শিক্ষা কী?',
+        `সূরা ${currentSurah.name_bn} নাযিলের প্রেক্ষাপট কী?`
       ];
     }
     return [
-      `What is the main message of Surah ${currentSurah.name_en}?`,
-      selectedAyahNums.length > 0
-        ? 'Explain the selected ayah according to tafsir'
-        : `What is the theme of Surah ${currentSurah.name_en}?`,
-      'What practical lessons can we apply from this Surah?'
+      'Explain this ayah tafsir simply',
+      `What is the main lesson of Surah ${currentSurah.name_en}?`,
+      `What is the revelation context of Surah ${currentSurah.name_en}?`
     ];
-  }, [language, currentSurah.name_bn, currentSurah.name_en, selectedAyahNums.length]);
+  }, [language, currentSurah.name_bn, currentSurah.name_en]);
 
   /* ---------------- Reusable Left Sidebar Content ---------------- */
   const leftSidebarContent = (
@@ -632,7 +649,13 @@ export function QuranReader({
                   </div>
                 )}
 
-                <p className="text-[10px] text-[var(--muted-foreground)] leading-relaxed border-t border-[var(--border)] pt-2">
+                <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[var(--border)]">
+                  <span className="text-[10px] font-semibold text-[var(--muted-foreground)]">{t('উৎস:', 'Sources:')}</span>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--gold-light)] text-[var(--gold-foreground)] font-semibold">Ibn Kathir</span>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--primary-light)] text-[var(--primary)] font-semibold">Ahsanul Bayaan</span>
+                </div>
+
+                <p className="text-[10px] text-[var(--muted-foreground)] leading-relaxed">
                   {aiResult.scholarly_caveat}
                 </p>
               </div>
@@ -814,83 +837,141 @@ export function QuranReader({
       <div className="max-w-[1440px] mx-auto px-2 sm:px-4 pt-3 sm:pt-4">
         <div className="flex items-start gap-3 sm:gap-4">
 
-          {/* LEFT SIDEBAR (Desktop) */}
-          <aside className="hidden lg:block w-[265px] shrink-0 sticky top-[72px] h-[calc(100vh-140px)]">
-            {leftSidebarContent}
-          </aside>
+          {/* LEFT SIDEBAR (Desktop — hidden in Focus Mode) */}
+          {!focusMode && (
+            <aside className="hidden lg:block w-[265px] shrink-0 sticky top-[72px] h-[calc(100vh-140px)]">
+              {leftSidebarContent}
+            </aside>
+          )}
 
           {/* CENTER READING CANVAS */}
-          <main className="flex-1 min-w-0 rounded-2xl bg-[var(--card)] border border-[var(--border)] overflow-hidden">
-            {/* Compact Canvas Header */}
-            <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 border-b border-[var(--border)]">
+          <main className={`flex-1 min-w-0 rounded-2xl bg-[var(--card)] border border-[var(--border)] overflow-hidden ${focusMode ? 'max-w-4xl mx-auto' : ''}`}>
+            {/* Sticky Reader Toolbar: Surah | A- A+ | Translation ON/OFF | Focus Mode | Dark */}
+            <div className="sticky top-14 z-20 flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-2.5 border-b border-[var(--border)] bg-[var(--card)]/96 backdrop-blur-md">
               <div className="flex items-center gap-2 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => setIsLeftDrawerOpen(true)}
-                  className="lg:hidden p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)] text-[var(--foreground)] cursor-pointer shrink-0"
-                  aria-label="Open Surah list"
-                >
-                  <PanelLeft className="w-4 h-4" />
-                </button>
+                {!focusMode && (
+                  <button
+                    type="button"
+                    onClick={() => setIsLeftDrawerOpen(true)}
+                    className="lg:hidden p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)] text-[var(--foreground)] cursor-pointer shrink-0"
+                    aria-label="Open Surah list"
+                  >
+                    <PanelLeft className="w-4 h-4" />
+                  </button>
+                )}
                 <div className="min-w-0">
-                  <div className="text-sm font-bold text-[var(--foreground)] truncate">
+                  <div className="text-sm font-bold text-[var(--foreground)] truncate font-bangla">
                     {currentSurah.number}. {language === 'bn' ? currentSurah.name_bn : currentSurah.name_en}
                   </div>
                   <div className="text-[11px] text-[var(--muted-foreground)] truncate">
-                    {currentSurah.revelation_place} · {currentSurah.verses_count} ayah
+                    {currentSurah.revelation_place} · {currentSurah.verses_count} {t('আয়াত', 'ayah')}
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-1 shrink-0">
+                {/* Font Size A- A+ */}
+                <div className="hidden sm:flex items-center rounded-lg border border-[var(--border)] bg-[var(--background)] px-0.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setArabicFontSize((s) => Math.max(22, s - 2))}
+                    className="px-2 py-1 font-semibold hover:text-[var(--primary)] cursor-pointer"
+                    title="Decrease Arabic font"
+                  >
+                    A-
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setArabicFontSize((s) => Math.min(52, s + 2))}
+                    className="px-2 py-1 font-semibold hover:text-[var(--primary)] cursor-pointer"
+                    title="Increase Arabic font"
+                  >
+                    A+
+                  </button>
+                </div>
+
+                {/* Translation ON/OFF */}
+                {!focusMode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !(showBangla || showEnglish);
+                      setShowBangla(next);
+                      setShowEnglish(next);
+                    }}
+                    className={`px-2 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer ${
+                      showBangla || showEnglish
+                        ? 'border-[var(--primary)]/40 bg-[var(--primary-light)] text-[var(--primary)]'
+                        : 'border-[var(--border)] text-[var(--muted-foreground)]'
+                    }`}
+                    title="Toggle translation"
+                  >
+                    {t('অনুবাদ', 'Trans')}
+                  </button>
+                )}
+
+                {/* Focus Mode (Hifz) */}
                 <button
                   type="button"
-                  onClick={() => setShowWordByWord((prev) => !prev)}
-                  className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
-                    showWordByWord
-                      ? 'border-[var(--primary)]/40 bg-[var(--primary-light)] text-[var(--primary)]'
-                      : 'border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--muted)]'
+                  onClick={() => setFocusMode((prev) => !prev)}
+                  className={`px-2 py-1.5 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                    focusMode
+                      ? 'bg-[#0b3d2e] text-[#c9a86a] border-[#0b3d2e]'
+                      : 'border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--muted)]'
                   }`}
-                  title="Toggle word-by-word controls"
-                  aria-label="Toggle word-by-word"
+                  title={t('হিফজ ফোকাস মোড', 'Hifz Focus Mode')}
                 >
-                  <Layers className="w-4 h-4" />
+                  {focusMode ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+                  <span className="hidden md:inline">{focusMode ? t('বের হন', 'Exit') : t('ফোকাস', 'Focus')}</span>
                 </button>
 
+                {/* Dark Mode toggle */}
                 <button
                   type="button"
-                  onClick={() => (isThisSurahPlaying ? pause() : playAyah(currentSurahNumber, 1))}
-                  className="p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)] text-[var(--primary)] cursor-pointer"
-                  title={isThisSurahPlaying ? 'Pause Surah' : 'Play Surah'}
-                  aria-label={isThisSurahPlaying ? 'Pause Surah' : 'Play Surah'}
+                  onClick={toggleDarkMode}
+                  className="p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)] text-[var(--foreground)] cursor-pointer"
+                  aria-label="Toggle night reading mode"
                 >
-                  {isThisSurahPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                  {isDark ? <Sun className="w-4 h-4 text-[var(--gold)]" /> : <Moon className="w-4 h-4" />}
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRightTab('view');
-                    setIsRightDrawerOpen(true);
-                  }}
-                  className="xl:hidden p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)] text-[var(--foreground)] cursor-pointer"
-                  title="View settings"
-                  aria-label="View settings"
-                >
-                  <SlidersHorizontal className="w-4 h-4" />
-                </button>
+                {!focusMode && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setShowWordByWord((prev) => !prev)}
+                      className={`hidden sm:flex p-1.5 rounded-lg border transition-colors cursor-pointer ${
+                        showWordByWord
+                          ? 'border-[var(--gold)]/50 bg-[var(--gold-light)] text-[var(--gold-foreground)]'
+                          : 'border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--muted)]'
+                      }`}
+                      title="Toggle inline word list"
+                    >
+                      <Layers className="w-4 h-4" />
+                    </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRightTab('alem');
-                    setIsRightDrawerOpen(true);
-                  }}
-                  className="xl:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--primary-light)] text-[var(--primary)] text-xs font-semibold cursor-pointer"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Alem Ai</span>
-                </button>
+                    <button
+                      type="button"
+                      onClick={() => (isThisSurahPlaying ? pause() : playAyah(currentSurahNumber, 1))}
+                      className="p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)] text-[var(--primary)] cursor-pointer"
+                      aria-label={isThisSurahPlaying ? 'Pause Surah' : 'Play Surah'}
+                    >
+                      {isThisSurahPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRightTab('view');
+                        setIsRightDrawerOpen(true);
+                      }}
+                      className="xl:hidden p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)] text-[var(--foreground)] cursor-pointer"
+                      aria-label="View settings"
+                    >
+                      <SlidersHorizontal className="w-4 h-4" />
+                    </button>
+                  </>
+                )}
               </div>
             </div>
 
@@ -945,6 +1026,7 @@ export function QuranReader({
                     ayah={ayah}
                     isSelected={selectedAyahNums.includes(ayah.ayah_number)}
                     onToggleSelect={handleToggleSelectAyah}
+                    focusMode={focusMode}
                     showEnglish={showEnglish}
                     showBangla={showBangla}
                     showTransliteration={showTransliteration}
@@ -962,10 +1044,12 @@ export function QuranReader({
             )}
           </main>
 
-          {/* RIGHT ASSISTANT PANEL (Desktop xl+) */}
-          <aside className="hidden xl:block w-[320px] shrink-0 sticky top-[72px] h-[calc(100vh-140px)]">
-            {rightPanelContent}
-          </aside>
+          {/* RIGHT ASSISTANT PANEL (Desktop xl+ — hidden in Focus Mode) */}
+          {!focusMode && (
+            <aside className="hidden xl:block w-[320px] shrink-0 sticky top-[72px] h-[calc(100vh-140px)]">
+              {rightPanelContent}
+            </aside>
+          )}
         </div>
       </div>
 

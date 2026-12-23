@@ -287,19 +287,19 @@ export function AIChatAssistant() {
 
   const trendingPresets = language === 'bn'
     ? [
+        'এই আয়াতের তাফসীর সহজে বুঝিয়ে দাও',
+        'এই সূরার মূল শিক্ষা কী?',
         'বিপদে ধৈর্য ও সবর',
         'সূরা ইখলাসে তাওহীদ',
         'কুরআনে পিতা-মাতার অধিকার',
-        'মহাবিশ্বের ক্রমসম্প্রসারণ',
-        'কিয়ামতের দিন ও পরকাল',
         'রিযিক বৃদ্ধির দোয়া ও আমল'
       ]
     : [
+        'Explain this ayah tafsir simply',
+        'What is the main lesson of this Surah?',
         'Patience in Hardship',
         'Tawhid in Surah Ikhlas',
         'Parents in Quran',
-        'Expanding Universe',
-        'Day of Judgement',
         'Supplications for Provision'
       ];
 
@@ -664,8 +664,16 @@ export function AIChatAssistant() {
               </div>
             )}
 
+            {/* Trusted Source Chips */}
+            <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[var(--border)] text-xs">
+              <span className="font-semibold text-[var(--muted-foreground)]">{t('উৎস:', 'Sources:')}</span>
+              <span className="px-2.5 py-1 rounded-full bg-[var(--gold-light)] text-[var(--gold-foreground)] font-semibold">Ibn Kathir</span>
+              <span className="px-2.5 py-1 rounded-full bg-[var(--primary-light)] text-[var(--primary)] font-semibold">Ahsanul Bayaan</span>
+              <span className="px-2.5 py-1 rounded-full bg-[var(--muted)] text-[var(--foreground)] font-medium">Tanzil Uthmani</span>
+            </div>
+
             {/* Scholarly Guardrails Disclaimer */}
-            <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50 flex items-start gap-2.5 text-xs text-amber-950 dark:text-amber-200">
+            <div className="p-3.5 rounded-2xl bg-[var(--gold-light)]/60 border border-[var(--gold)]/35 flex items-start gap-2.5 text-xs text-[var(--gold-foreground)] dark:text-[var(--foreground)]">
               <ShieldAlert className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
               <p className="leading-relaxed font-bangla">
                 {result.scholarly_caveat}

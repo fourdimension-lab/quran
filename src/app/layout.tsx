@@ -1,13 +1,16 @@
 import type { Metadata, Viewport } from 'next';
 import React, { Suspense } from 'react';
-import { Inter, Amiri, Hind_Siliguri } from 'next/font/google';
+import { Inter, Amiri_Quran, Hind_Siliguri, Noto_Serif_Bengali } from 'next/font/google';
 import './globals.css';
 import { Navbar } from '@/components/layout/Navbar';
 import { MobileNav } from '@/components/layout/MobileNav';
 import { Footer } from '@/components/layout/Footer';
 import { AudioPlayerProvider } from '@/lib/audio/audio-player-context';
+import { AzanPlayerProvider } from '@/lib/audio/azan-player-context';
 import { LanguageProvider } from '@/lib/language/language-context';
 import { PersistentAudioBar } from '@/components/audio/PersistentAudioBar';
+import { FloatingAlemAiButton } from '@/components/ai/FloatingAlemAiButton';
+import { PwaInstallPrompt } from '@/components/layout/PwaInstallPrompt';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -16,10 +19,10 @@ const inter = Inter({
   display: 'swap',
 });
 
-const amiri = Amiri({
-  subsets: ['arabic', 'latin'],
-  weight: ['400', '700'],
-  variable: '--font-amiri',
+const amiriQuran = Amiri_Quran({
+  subsets: ['arabic'],
+  weight: ['400'],
+  variable: '--font-amiri-quran',
   display: 'swap',
 });
 
@@ -30,28 +33,36 @@ const hindSiliguri = Hind_Siliguri({
   display: 'swap',
 });
 
+const notoSerifBengali = Noto_Serif_Bengali({
+  subsets: ['bengali', 'latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-noto-serif-bengali',
+  display: 'swap',
+});
+
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  themeColor: '#0b3d2e',
 };
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://quran.sakib.bond'),
-  title: 'Al-Quran — Calm, Interactive Quran Reader with Alem Ai',
-  description: 'Read, explore, study, and listen to the Holy Quran with verified Uthmani text, bilingual word-by-word meanings, authentic Tafsir, Azan collection, and Alem Ai.',
-  keywords: ['Quran', 'Al-Quran', 'Alem Ai', 'Tafsir', 'Quran Bangla', 'Quran English', 'Word by word Quran', 'Quran Audio', 'Islamic Study'],
+  title: 'Al-Quran — পবিত্র কুরআন পড়ুন, বুঝুন ও শুনুন · Alem Ai',
+  description: 'A serene Mushaf-inspired Quran reader with verified Uthmani text, Bangla & English translations, tap-for-word analysis, source-attributed Tafsir, Adhan player, and Alem Ai.',
+  keywords: ['Quran', 'Al-Quran', 'Alem Ai', 'Tafsir', 'Quran Bangla', 'Quran English', 'Word by word Quran', 'Adhan', 'Azan', 'Hifz'],
   authors: [{ name: 'Al-Quran Platform Team' }],
   manifest: '/manifest.json',
   openGraph: {
-    title: 'Al-Quran — Calm, Interactive Quran Reader with Alem Ai',
-    description: 'Read, explore, study, and listen to the Holy Quran with verified Uthmani text, bilingual word-by-word meanings, authentic Tafsir, Azan collection, and Alem Ai.',
+    title: 'Al-Quran — পবিত্র কুরআন পড়ুন, বুঝুন ও শুনুন',
+    description: 'Mushaf-inspired Quran reader with Uthmani text, Bangla & English translations, Tafsir, Adhan player, and Alem Ai.',
     type: 'website',
     siteName: 'Al-Quran Platform',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Al-Quran — Interactive Quran Reader with Alem Ai',
-    description: 'Read, explore, study, and listen to the Holy Quran with word-by-word meanings, authentic Tafsir, and Alem Ai.',
+    title: 'Al-Quran — পবিত্র কুরআন পড়ুন, বুঝুন ও শুনুন',
+    description: 'Read, understand & listen to the Holy Quran with Tafsir, Adhan collection, and Alem Ai.',
   },
   icons: {
     icon: [
@@ -78,7 +89,7 @@ export default function RootLayout({
   return (
     <html
       lang="bn"
-      className={`h-full antialiased scroll-smooth ${inter.variable} ${amiri.variable} ${hindSiliguri.variable}`}
+      className={`h-full antialiased scroll-smooth ${inter.variable} ${amiriQuran.variable} ${hindSiliguri.variable} ${notoSerifBengali.variable}`}
     >
       <head>
         <script
@@ -90,25 +101,29 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-[var(--background)] text-[var(--foreground)] transition-colors overflow-x-clip w-full max-w-full relative">
         <LanguageProvider>
           <AudioPlayerProvider>
-            <Suspense fallback={<div className="h-14 border-b border-[var(--border)] bg-[var(--card)]" />}>
-              <Navbar />
-            </Suspense>
-            <div className="flex-1">
-              <Suspense
-                fallback={
-                  <div className="min-h-[50vh] flex items-center justify-center p-8">
-                    <div className="w-7 h-7 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
-                  </div>
-                }
-              >
-                {children}
+            <AzanPlayerProvider>
+              <Suspense fallback={<div className="h-14 border-b border-[var(--border)] bg-[var(--background)]" />}>
+                <Navbar />
               </Suspense>
-            </div>
-            <PersistentAudioBar />
-            <Suspense fallback={null}>
-              <MobileNav />
-            </Suspense>
-            <Footer />
+              <div className="flex-1">
+                <Suspense
+                  fallback={
+                    <div className="min-h-[50vh] flex items-center justify-center p-8">
+                      <div className="w-7 h-7 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
+                    </div>
+                  }
+                >
+                  {children}
+                </Suspense>
+              </div>
+              <PersistentAudioBar />
+              <Suspense fallback={null}>
+                <MobileNav />
+              </Suspense>
+              <FloatingAlemAiButton />
+              <PwaInstallPrompt />
+              <Footer />
+            </AzanPlayerProvider>
           </AudioPlayerProvider>
         </LanguageProvider>
       </body>
