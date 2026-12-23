@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ShieldCheck } from 'lucide-react';
 import { useLanguage } from '@/lib/language/language-context';
+import { QuranlyLogo } from '../brand/QuranlyLogo';
 
 export function Footer() {
   const { t } = useLanguage();
@@ -16,9 +17,7 @@ export function Footer() {
           {/* Brand Info */}
           <div className="space-y-3 md:col-span-1">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#0b3d2e] border border-[#c9a86a]/60 flex items-center justify-center text-[#c9a86a] font-arabic font-bold text-xl shadow-xs">
-                <span className="select-none">قرآن</span>
-              </div>
+              <QuranlyLogo className="w-10 h-10 rounded-xl shadow-xs shrink-0" />
               <div className="flex flex-col">
                 <span className="text-base font-bold text-[var(--foreground)] tracking-tight">
                   Quranly

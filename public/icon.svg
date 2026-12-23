@@ -1,64 +1,64 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
   <defs>
-    <!-- Background Radiant Emerald Gradient -->
-    <linearGradient id="emeraldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#047857" />
-      <stop offset="50%" stop-color="#064e3b" />
-      <stop offset="100%" stop-color="#022c22" />
+    <linearGradient id="bg" x1="0" y1="0" x2="256" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0d4433" />
+      <stop offset="100%" stop-color="#052118" />
     </linearGradient>
-
-    <!-- Gold Accent Gradient -->
-    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#fde68a" />
-      <stop offset="50%" stop-color="#f59e0b" />
-      <stop offset="100%" stop-color="#d97706" />
+    <linearGradient id="gold" x1="64" y1="24" x2="192" y2="232" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#dfbf7f" />
+      <stop offset="55%" stop-color="#c9a86a" />
+      <stop offset="100%" stop-color="#a6813e" />
     </linearGradient>
-
-    <!-- Glow Filter -->
-    <filter id="goldGlow" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.5"/>
-      <feDropShadow dx="0" dy="0" stdDeviation="10" flood-color="#f59e0b" flood-opacity="0.3"/>
-    </filter>
-
-    <filter id="shadowFilter" x="-10%" y="-10%" width="120%" height="120%">
-      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#000000" flood-opacity="0.35"/>
-    </filter>
   </defs>
 
-  <!-- Base Rounded Squircle with Shadow -->
-  <rect x="24" y="24" width="464" height="464" rx="120" fill="url(#emeraldGrad)" filter="url(#shadowFilter)"/>
-  
-  <!-- Outer Gold Inset Border -->
-  <rect x="28" y="28" width="456" height="456" rx="116" fill="none" stroke="url(#goldGrad)" stroke-width="8" stroke-opacity="0.9" />
+  <rect width="256" height="256" rx="52" fill="url(#bg)" />
 
-  <!-- Inner Delicate Filigree Ring -->
-  <circle cx="256" cy="256" r="190" fill="none" stroke="url(#goldGrad)" stroke-width="3" stroke-dasharray="8 6" stroke-opacity="0.4" />
-  <circle cx="256" cy="256" r="176" fill="none" stroke="url(#goldGrad)" stroke-width="1.5" stroke-opacity="0.6" />
+  <!-- Outer Islamic Arch Frame -->
+  <path
+    d="M128 24 C104 49 70 77 68 118 L68 208 Q68 214 74 214 L182 214 Q188 214 188 208 L188 118 C186 77 152 49 128 24 Z"
+    stroke="url(#gold)"
+    stroke-width="8.5"
+    stroke-linejoin="round"
+    fill="none"
+  />
 
-  <!-- 8-Point Geometric Islamic Star Pattern (Rub el Hizb) subtle background -->
-  <g transform="translate(256, 256) scale(1.15)" stroke="url(#goldGrad)" stroke-width="2" stroke-opacity="0.25" fill="none">
-    <rect x="-100" y="-100" width="200" height="200" rx="16" />
-    <rect x="-100" y="-100" width="200" height="200" rx="16" transform="rotate(45)" />
-  </g>
+  <!-- Four-point Star inside Arch -->
+  <path
+    d="M128 60 L133.5 76 L150 81.5 L133.5 87 L128 103 L122.5 87 L106 81.5 L122.5 76 Z"
+    fill="url(#gold)"
+  />
+  <circle cx="128" cy="81.5" r="3.2" fill="#093426" />
 
-  <!-- Calligraphic Arabic Text "قرآن" centered & styled -->
-  <g filter="url(#goldGlow)">
-    <text 
-      x="256" 
-      y="300" 
-      font-family="system-ui, -apple-system, 'Traditional Arabic', 'Scheherazade New', 'Amiri', serif" 
-      font-size="180" 
-      font-weight="900" 
-      fill="url(#goldGrad)" 
-      text-anchor="middle"
-      letter-spacing="2"
-    >
-      قرآن
-    </text>
-  </g>
+  <!-- Open Quran Gold Cover -->
+  <path
+    d="M52 117 Q94 104 128 124 Q162 104 204 117 L204 195 Q162 183 128 204 Q94 183 52 195 Z"
+    fill="url(#gold)"
+  />
 
-  <!-- Small Shimmer Stars -->
-  <circle cx="140" cy="140" r="4" fill="#fde68a" opacity="0.8" />
-  <circle cx="372" cy="140" r="4" fill="#fde68a" opacity="0.8" />
-  <circle cx="256" cy="100" r="5" fill="#fde68a" opacity="0.9" />
+  <!-- Warm Paper Pages -->
+  <path
+    d="M61 125 Q96 114 125 131 L125 194 Q96 177 61 187 Z"
+    fill="#faf4e4"
+  />
+  <path
+    d="M195 125 Q160 114 131 131 L131 194 Q160 177 195 187 Z"
+    fill="#faf4e4"
+  />
+
+  <!-- Text Lines Left Page -->
+  <path d="M72 141 Q95 135 114 142" stroke="#47665a" stroke-width="5.2" stroke-linecap="round" fill="none" />
+  <path d="M72 156 Q95 150 114 157" stroke="#47665a" stroke-width="5.2" stroke-linecap="round" fill="none" />
+  <path d="M72 171 Q95 165 114 172" stroke="#47665a" stroke-width="5.2" stroke-linecap="round" fill="none" />
+
+  <!-- Text Lines Right Page -->
+  <path d="M142 142 Q161 135 184 141" stroke="#47665a" stroke-width="5.2" stroke-linecap="round" fill="none" />
+  <path d="M142 157 Q161 150 184 156" stroke="#47665a" stroke-width="5.2" stroke-linecap="round" fill="none" />
+  <path d="M142 172 Q161 165 184 171" stroke="#47665a" stroke-width="5.2" stroke-linecap="round" fill="none" />
+
+  <!-- Center Spine Accent -->
+  <line x1="128" y1="124" x2="128" y2="200" stroke="#b9934c" stroke-width="3.2" />
+
+  <!-- Crossed Wooden Rehal Stand -->
+  <line x1="87" y1="196" x2="169" y2="225" stroke="url(#gold)" stroke-width="10.5" stroke-linecap="round" />
+  <line x1="169" y1="196" x2="87" y2="225" stroke="url(#gold)" stroke-width="10.5" stroke-linecap="round" />
 </svg>

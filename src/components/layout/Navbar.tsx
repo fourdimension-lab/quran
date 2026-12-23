@@ -21,6 +21,7 @@ import {
   ChevronDown
 } from 'lucide-react';
 import { GlobalSearchModal } from '../search/GlobalSearchModal';
+import { QuranlyLogo } from '../brand/QuranlyLogo';
 import { SURAHS_DATA } from '@/lib/quran-data/surahs';
 import { useLanguage } from '@/lib/language/language-context';
 
@@ -118,9 +119,7 @@ export function Navbar() {
 
           {/* Left: Quranly Brand Emblem */}
           <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-            <span className="relative w-9 h-9 rounded-xl bg-[#0b3d2e] border border-[#c9a86a]/60 text-[#c9a86a] flex items-center justify-center shadow-xs">
-              <BookOpen className="w-4 h-4" />
-            </span>
+            <QuranlyLogo className="w-9 h-9 rounded-xl shadow-xs shrink-0" />
             <div className="flex flex-col leading-none">
               <span className="text-lg font-bold tracking-tight text-[var(--primary)] dark:text-[#fdf8ee]">
                 Quranly
