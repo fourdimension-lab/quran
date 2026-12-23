@@ -98,7 +98,7 @@ export function Footer() {
               </span>
             </p>
             <p className="text-[11px] text-[var(--muted-foreground)]">
-              &copy; 2026 Al-Quran Platform. Free, open Islamic knowledge for the Ummah worldwide.
+              &copy; 2026 Quranly. Free, open Islamic knowledge for the Ummah worldwide.
             </p>
           </div>
         </div>

@@ -217,25 +217,27 @@ export function QuranReader({
 
     const customApiKey = typeof window !== 'undefined' ? localStorage.getItem('gemini_free_api_key')?.trim() : undefined;
     const modelName = typeof window !== 'undefined' ? localStorage.getItem('gemini_model') || undefined : undefined;
+    const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
     try {
       let data: AISearchResult | null = null;
-      try {
-        const res = await fetch('/api/ai/study', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            query: q,
-            surahContext: currentSurahNumber,
-            ayahContext: focusedAyahNum,
-            language,
-            customApiKey: customApiKey || undefined,
-            modelName
-          })
-        });
-        if (res.ok) data = (await res.json()) as AISearchResult;
-      } catch {
-        // Static export fallback
+      if (!customApiKey) {
+        try {
+          const res = await fetch(`${basePath}/api/ai/study`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              query: q,
+              surahContext: currentSurahNumber,
+              ayahContext: focusedAyahNum,
+              language,
+              modelName
+            })
+          });
+          if (res.ok) data = (await res.json()) as AISearchResult;
+        } catch {
+          // Static export fallback
+        }
       }
 
       if (!data) {
@@ -588,12 +590,42 @@ export function QuranReader({
             <div className="p-2.5 rounded-xl bg-rose-500/20 text-rose-100">{aiError}</div>
           ) : aiResult ? (
             <div className="p-2.5 rounded-xl bg-white/10 text-[#fdf8ee]/90 space-y-2 leading-relaxed">
-              <p className="line-clamp-5 whitespace-pre-line">{aiResult.answer}</p>
-              <div className="flex flex-wrap gap-1 pt-1 border-t border-white/10 text-[9px]">
-                <span className="text-[#c9a86a] font-semibold">{t('উৎস:', 'Sources:')}</span>
-                <span className="px-1.5 py-0.5 rounded-full bg-white/10">Ibn Kathir</span>
-                <span className="px-1.5 py-0.5 rounded-full bg-white/10">Ahsanul Bayaan</span>
-              </div>
+              {aiResult.source_mode === 'unavailable' ? (
+                <div className="space-y-1.5">
+                  <p className="text-[#e7cf9a] font-semibold">
+                    {t('লাইভ AI সংযুক্ত নয়', 'Live AI Offline')}
+                  </p>
+                  <p className="text-[#fdf8ee]/80">{aiResult.error_message}</p>
+                  <Link
+                    href={`/ai-study?surah=${currentSurahNumber}&ayah=${focusedAyahNum}&q=${encodeURIComponent(aiQuery)}`}
+                    className="inline-block text-[#c9a86a] font-semibold hover:underline"
+                  >
+                    {t('Alem Ai সেটিংস খুলুন →', 'Open Alem Ai Settings →')}
+                  </Link>
+                </div>
+              ) : (
+                <>
+                  {aiResult.source_mode === 'grounded_lookup' && (
+                    <span className="inline-block px-1.5 py-0.5 rounded-full bg-[#c9a86a]/20 text-[#e7cf9a] text-[9px] font-semibold">
+                      {t('প্রামাণ্য তাফসীর উদ্ধৃতি', 'Sourced Excerpt')}
+                    </span>
+                  )}
+                  <p className="line-clamp-5 whitespace-pre-line">{aiResult.answer}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-1 pt-1 border-t border-white/10 text-[9px]">
+                    <div className="flex flex-wrap gap-1">
+                      <span className="text-[#c9a86a] font-semibold">{t('উৎস:', 'Sources:')}</span>
+                      <span className="px-1.5 py-0.5 rounded-full bg-white/10">Ibn Kathir</span>
+                      <span className="px-1.5 py-0.5 rounded-full bg-white/10">Ahsanul Bayaan</span>
+                    </div>
+                    <Link
+                      href={`/ai-study?surah=${currentSurahNumber}&ayah=${focusedAyahNum}&q=${encodeURIComponent(aiQuery)}`}
+                      className="text-[#c9a86a] hover:underline font-semibold"
+                    >
+                      {t('পূর্ণ উত্তর →', 'Full →')}
+                    </Link>
+                  </div>
+                </>
+              )}
             </div>
           ) : (
             <div className="p-2.5 rounded-xl bg-white/10 text-[#fdf8ee]/85 leading-relaxed">

@@ -6,7 +6,7 @@ import { getTafsirForAyah, TAFSIR_SOURCES } from '../src/lib/quran-data/tafsir';
 import { getRelatedAyahs } from '../src/lib/quran-data/related-ayahs';
 import { QURAN_TOPICS_DATA, getTopicBySlug } from '../src/lib/quran-data/topics';
 import { QURANIC_SIGNS_DATA, getSignBySlug } from '../src/lib/quran-data/miracles';
-import { validateQuranReference, queryAIStudyAssistant } from '../src/lib/ai/ai-service';
+import { validateQuranReference, queryAIStudyAssistant, normalizeGeminiModel, DEFAULT_GEMINI_MODEL } from '../src/lib/ai/ai-service';
 import { getGlobalAyahNumber } from '../src/lib/quran-data/reciters';
 
 test('Test 1: All 114 Surahs are present with verified verse counts', () => {
@@ -150,4 +150,27 @@ test('Test 9: Global Ayah numbering for audio CDN fallback', () => {
   assert.equal(getGlobalAyahNumber(2, 1), 8);
   assert.equal(getGlobalAyahNumber(3, 1), 294);
   assert.equal(getGlobalAyahNumber(114, 6), 6236);
+});
+
+test('Test 10: Alem Ai model normalization and honest offline/unavailable states', async () => {
+  assert.equal(normalizeGeminiModel('gemini-2.0-flash'), DEFAULT_GEMINI_MODEL);
+  assert.equal(normalizeGeminiModel('gemini-2.5-flash'), DEFAULT_GEMINI_MODEL);
+  assert.equal(normalizeGeminiModel('gemini-1.5-pro'), DEFAULT_GEMINI_MODEL);
+  assert.equal(normalizeGeminiModel('gemini-3.5-flash-lite'), 'gemini-3.5-flash-lite');
+  assert.equal(normalizeGeminiModel('gemini-3.6-flash'), 'gemini-3.6-flash');
+
+  // Without a key, unrelated/unmatched queries must return unavailable instead of fake AI prose
+  const prevGemini = process.env.GEMINI_API_KEY;
+  const prevAi = process.env.AI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  delete process.env.AI_API_KEY;
+  try {
+    const res = await queryAIStudyAssistant({ query: 'zzzz unmatched test question xyz', language: 'en' });
+    assert.equal(res.source_mode, 'unavailable');
+    assert.equal(res.answer, '');
+    assert.ok(res.error_message && res.error_message.length > 10);
+  } finally {
+    if (prevGemini !== undefined) process.env.GEMINI_API_KEY = prevGemini;
+    if (prevAi !== undefined) process.env.AI_API_KEY = prevAi;
+  }
 });

@@ -40,7 +40,9 @@ export function DailyAyahShareCard({ ayah }: { ayah: DailyAyahItem }) {
   const [sharing, setSharing] = useState(false);
 
   const handleCopy = () => {
-    const text = `${ayah.text_ar}\n\n"${ayah.text_bn}"\n"${ayah.text_en}"\n\n— সূরা ${ayah.surah_name_bn} [${ayah.surah}:${ayah.ayah}]\nquran.sakib.bond`;
+    const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
+    const siteUrl = typeof window !== 'undefined' ? `${window.location.origin}${basePath}/read/${ayah.surah}#ayah-${ayah.surah}-${ayah.ayah}` : 'https://fourdimension-lab.github.io/quranly/';
+    const text = `${ayah.text_ar}\n\n"${ayah.text_bn}"\n"${ayah.text_en}"\n\n— সূরা ${ayah.surah_name_bn} [${ayah.surah}:${ayah.ayah}]\n${siteUrl}`;
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
@@ -119,7 +121,8 @@ export function DailyAyahShareCard({ ayah }: { ayah: DailyAyahItem }) {
 
       ctx.fillStyle = '#c9a86a';
       ctx.font = '500 22px system-ui, sans-serif';
-      ctx.fillText('Quranly · quran.sakib.bond', 540, 960);
+      const displayHost = typeof window !== 'undefined' ? `${window.location.host}${process.env.NEXT_PUBLIC_BASE_PATH || ''}` : 'fourdimension-lab.github.io/quranly';
+      ctx.fillText(`Quranly · ${displayHost}`, 540, 960);
 
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
       if (!blob) return;

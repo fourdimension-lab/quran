@@ -202,4 +202,9 @@ export interface AISearchResult {
   }[];
   tafsir_notes?: string;
   scholarly_caveat: string;
+  source_mode?: 'live_ai' | 'grounded_lookup' | 'unavailable';
+  model_used?: string;
+  sources_used?: string[];
+  error_code?: string;
+  error_message?: string;
 }

@@ -57,7 +57,7 @@ export function PwaInstallPrompt() {
           {t('হোম স্ক্রিনে যুক্ত করুন', 'Add to Home Screen')}
         </div>
         <div className="text-[11px] text-[var(--muted-foreground)] font-bangla">
-          {t('অ্যাপের মতো দ্রুত ব্যবহার করুন', 'Use Al-Quran like a native app')}
+          {t('অ্যাপের মতো দ্রুত ব্যবহার করুন', 'Use Quranly like a native app')}
         </div>
       </div>
       <button
