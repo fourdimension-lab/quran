@@ -147,7 +147,7 @@ export function PersistentAudioBar() {
   };
 
   return (
-    <div className="fixed bottom-14 lg:bottom-0 left-0 right-0 z-35 nav-glass border-t border-[var(--border)] transition-colors">
+    <div className="fixed bottom-14 lg:bottom-0 left-0 right-0 z-35 bg-[#0b3d2e] text-[#fdf8ee] border-t border-[#c9a86a]/35 shadow-lg">
       {/* Compact Ayah Jumper Popover */}
       {showAyahJumper && (
         <div className="absolute left-3 sm:left-6 bottom-full mb-2 w-72 sm:w-80 p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-xl space-y-3 z-50">
@@ -232,25 +232,25 @@ export function PersistentAudioBar() {
       <div className="max-w-[1440px] mx-auto px-3 sm:px-5 py-1.5 flex items-center gap-3">
         <button
           onClick={() => setShowAyahJumper((prev) => !prev)}
-          className="px-2.5 h-8 rounded-xl bg-[var(--gold-light)] text-[var(--gold-foreground)] hover:bg-[var(--primary)] hover:text-white flex items-center justify-center font-semibold text-xs shrink-0 transition-colors cursor-pointer"
+          className="px-2.5 h-8 rounded-xl bg-[#c9a86a]/20 border border-[#c9a86a]/45 text-[#e7cf9a] hover:bg-[#c9a86a] hover:text-[#0b3d2e] flex items-center justify-center font-semibold text-xs shrink-0 transition-colors cursor-pointer"
           title="Jump to any Ayah in this Surah"
         >
           {currentSurah}:{currentAyah}
         </button>
 
         <div className="min-w-0 hidden sm:block sm:w-44">
-          <div className="text-xs font-semibold text-[var(--foreground)] truncate">
-            {surahMeta?.name_en}
+          <div className="text-xs font-semibold text-[#fdf8ee] truncate font-bangla">
+            {language === 'bn' ? surahMeta?.name_bn : surahMeta?.name_en}
           </div>
-          <div className="text-[11px] text-[var(--muted-foreground)] truncate">
-            {activeReciter.name}
+          <div className="text-[11px] text-[#e7cf9a]/80 truncate">
+            {language === 'bn' ? activeReciter.name_bn || activeReciter.name : activeReciter.name}
           </div>
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
           <button
             onClick={previousAyah}
-            className="p-1.5 rounded-lg hover:bg-[var(--muted)] text-[var(--foreground)] transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg hover:bg-white/10 text-[#fdf8ee]/85 transition-colors cursor-pointer"
             aria-label="Previous Ayah"
           >
             <SkipBack className="w-3.5 h-3.5" />
@@ -258,28 +258,28 @@ export function PersistentAudioBar() {
 
           <button
             onClick={togglePlay}
-            className="w-8 h-8 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white flex items-center justify-center transition-colors cursor-pointer"
+            className="w-9 h-9 rounded-full bg-[#c9a86a] hover:bg-[#d8bc82] text-[#0b3d2e] flex items-center justify-center shadow-sm transition-colors cursor-pointer"
             aria-label={isPlaying ? 'Pause' : 'Play'}
           >
             {isBuffering ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <Loader2 className="w-4 h-4 animate-spin" />
             ) : isPlaying ? (
-              <Pause className="w-3.5 h-3.5" />
+              <Pause className="w-4 h-4 fill-current" />
             ) : (
-              <Play className="w-3.5 h-3.5 translate-x-[1px]" />
+              <Play className="w-4 h-4 fill-current translate-x-[1px]" />
             )}
           </button>
 
           <button
             onClick={nextAyah}
-            className="p-1.5 rounded-lg hover:bg-[var(--muted)] text-[var(--foreground)] transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg hover:bg-white/10 text-[#fdf8ee]/85 transition-colors cursor-pointer"
             aria-label="Next Ayah"
           >
             <SkipForward className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        <div className="flex-1 flex items-center gap-2 text-[10px] font-mono text-[var(--muted-foreground)] min-w-0">
+        <div className="flex-1 flex items-center gap-2 text-[10px] font-mono text-[#fdf8ee]/75 min-w-0">
           <span className="hidden xs:inline">{formatTime(currentTime)}</span>
           <input
             type="range"
@@ -288,7 +288,7 @@ export function PersistentAudioBar() {
             value={currentTime}
             onChange={(e) => seek(Number(e.target.value))}
             aria-label="Seek audio"
-            className="w-full h-1 bg-[var(--border)] rounded-lg appearance-none cursor-pointer accent-[var(--gold)]"
+            className="w-full h-1 bg-white/20 rounded-lg appearance-none cursor-pointer accent-[#c9a86a]"
           />
           <span className="hidden xs:inline">{formatTime(duration)}</span>
         </div>
@@ -296,10 +296,10 @@ export function PersistentAudioBar() {
         <div className="flex items-center gap-1 text-xs shrink-0">
           <button
             onClick={handleSpeedCycle}
-            className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)] font-mono text-[11px] text-[var(--foreground)] cursor-pointer"
+            className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-lg border border-white/15 hover:bg-white/10 font-mono text-[11px] text-[#fdf8ee] cursor-pointer"
             title="Playback speed"
           >
-            <Gauge className="w-3 h-3 text-[var(--primary)]" />
+            <Gauge className="w-3 h-3 text-[#c9a86a]" />
             <span>{playbackRate}x</span>
           </button>
 
@@ -307,8 +307,8 @@ export function PersistentAudioBar() {
             onClick={handleRepeatCycle}
             className={`px-2 py-1 rounded-lg border transition-colors flex items-center gap-1 cursor-pointer ${
               repeatMode !== 'none'
-                ? 'bg-[var(--gold-light)] text-[var(--gold-foreground)] border-[var(--gold)]/40'
-                : 'border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--muted)]'
+                ? 'bg-[#c9a86a]/20 text-[#e7cf9a] border-[#c9a86a]/50'
+                : 'border-white/15 text-[#fdf8ee]/80 hover:bg-white/10'
             }`}
             title={`Repeat: ${repeatMode}`}
           >
@@ -320,11 +320,11 @@ export function PersistentAudioBar() {
           <div className="relative">
             <button
               onClick={() => setShowReciterList((prev) => !prev)}
-              className="hidden md:flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)] text-[11px] text-[var(--foreground)] cursor-pointer"
+              className="hidden md:flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/15 hover:bg-white/10 text-[11px] text-[#fdf8ee] cursor-pointer"
             >
-              <Volume2 className="w-3 h-3 text-[var(--primary)]" />
+              <Volume2 className="w-3 h-3 text-[#c9a86a]" />
               <span className="truncate max-w-[90px]">{activeReciter.name.split(' ')[0]}</span>
-              <ChevronUp className="w-3 h-3 opacity-60" />
+              <ChevronUp className="w-3 h-3 opacity-70" />
             </button>
 
             {showReciterList && (

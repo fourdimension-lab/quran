@@ -46,35 +46,38 @@ export const viewport: Viewport = {
   themeColor: '#0b3d2e',
 };
 
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
+
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://quran.sakib.bond'),
-  title: 'Al-Quran — পবিত্র কুরআন পড়ুন, বুঝুন ও শুনুন · Alem Ai',
+  title: 'Quranly — পবিত্র কুরআন পড়ুন, বুঝুন ও শুনুন · Alem Ai',
   description: 'A serene Mushaf-inspired Quran reader with verified Uthmani text, Bangla & English translations, tap-for-word analysis, source-attributed Tafsir, Adhan player, and Alem Ai.',
-  keywords: ['Quran', 'Al-Quran', 'Alem Ai', 'Tafsir', 'Quran Bangla', 'Quran English', 'Word by word Quran', 'Adhan', 'Azan', 'Hifz'],
+  keywords: ['Quran', 'Al-Quran', 'Quranly', 'Alem Ai', 'Tafsir', 'Quran Bangla', 'Quran English', 'Word by word Quran', 'Adhan', 'Azan', 'Hifz'],
   authors: [{ name: 'Al-Quran Platform Team' }],
-  manifest: '/manifest.json',
+  manifest: `${BASE_PATH}/manifest.json`,
   openGraph: {
-    title: 'Al-Quran — পবিত্র কুরআন পড়ুন, বুঝুন ও শুনুন',
+    title: 'Quranly — পবিত্র কুরআন পড়ুন, বুঝুন ও শুনুন',
     description: 'Mushaf-inspired Quran reader with Uthmani text, Bangla & English translations, Tafsir, Adhan player, and Alem Ai.',
     type: 'website',
-    siteName: 'Al-Quran Platform',
+    siteName: 'Quranly',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Al-Quran — পবিত্র কুরআন পড়ুন, বুঝুন ও শুনুন',
+    title: 'Quranly — পবিত্র কুরআন পড়ুন, বুঝুন ও শুনুন',
     description: 'Read, understand & listen to the Holy Quran with Tafsir, Adhan collection, and Alem Ai.',
   },
   icons: {
     icon: [
-      { url: '/icon.svg', type: 'image/svg+xml' },
-      { url: '/favicon.ico', sizes: 'any' }
+      { url: `${BASE_PATH}/icon.svg`, type: 'image/svg+xml' },
+      { url: `${BASE_PATH}/favicon.ico`, sizes: 'any' }
     ],
-    apple: '/icon.svg'
+    shortcut: `${BASE_PATH}/favicon.ico`,
+    apple: `${BASE_PATH}/apple-touch-icon.png`
   },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'Al-Quran'
+    title: 'Quranly'
   },
   verification: {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,

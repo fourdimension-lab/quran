@@ -3,39 +3,35 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import {
-  BookOpen,
   Search,
-  Sparkles,
   Bookmark,
-  Play,
   Pause,
   Send,
-  Mic,
   X,
-  ArrowRight,
   RotateCcw,
   RefreshCw,
   PanelLeft,
-  SlidersHorizontal,
-  Volume2,
-  Radio,
   AlertCircle,
   Loader2,
-  Layers,
   Moon,
   Sun,
   Maximize2,
-  Minimize2
+  Minimize2,
+  ChevronLeft,
+  ChevronRight,
+  Volume2,
+  SlidersHorizontal
 } from 'lucide-react';
-import { Ayah, QuranWord, AISearchResult } from '@/types/quran';
+import { Ayah, QuranWord, AISearchResult, TafsirEntry } from '@/types/quran';
 import { SURAHS_DATA, getSurahByNumber } from '@/lib/quran-data/surahs';
 import { PRELOADED_AYAHS } from '@/lib/quran-data/ayahs-data';
 import { getSurahAyahs } from '@/lib/quran-data/quran-service';
-import { RECITERS_DATA } from '@/lib/quran-data/reciters';
+import { getTafsirForAyah, fetchTafsirForAyah, TAFSIR_SOURCES } from '@/lib/quran-data/tafsir';
 import { queryAIStudyAssistant } from '@/lib/ai/ai-service';
 import { useAudioPlayer } from '@/lib/audio/audio-player-context';
 import { useLanguage } from '@/lib/language/language-context';
 import { updateReadingProgress } from '@/lib/storage/user-storage';
+import { QuranlyLogo } from '@/components/brand/QuranlyLogo';
 import { AyahCard } from './AyahCard';
 import { WordDetailSheet } from './WordDetailSheet';
 import { TafsirDrawer } from './TafsirDrawer';
@@ -46,45 +42,15 @@ interface QuranReaderProps {
   initialActiveWordByWordAyah?: number | null;
 }
 
-interface SpeechRecognitionEventLike {
-  results?: ArrayLike<ArrayLike<{ transcript?: string }>>;
-}
-
-interface SpeechRecognitionLike {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  onstart: (() => void) | null;
-  onend: (() => void) | null;
-  onerror: (() => void) | null;
-  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  start: () => void;
-}
-
-interface WindowWithSpeech extends Window {
-  SpeechRecognition?: new () => SpeechRecognitionLike;
-  webkitSpeechRecognition?: new () => SpeechRecognitionLike;
-}
+const toBanglaDigits = (num: number) =>
+  num.toString().replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]);
 
 export function QuranReader({
   initialSurahNumber = 1,
   initialActiveWordByWordAyah = null
 }: QuranReaderProps) {
   const { language, t } = useLanguage();
-  const {
-    isPlaying,
-    isBuffering,
-    currentSurah: playingSurah,
-    reciterId,
-    playbackRate,
-    repeatMode,
-    playAyah,
-    pause,
-    setSurah,
-    setReciter,
-    setSpeed,
-    setRepeat
-  } = useAudioPlayer();
+  const { isPlaying, currentSurah: playingSurah, playAyah, pause, setSurah } = useAudioPlayer();
 
   const preloadedInitial = PRELOADED_AYAHS[initialSurahNumber];
   const [currentSurahNumber, setCurrentSurahNumber] = useState(initialSurahNumber);
@@ -93,38 +59,63 @@ export function QuranReader({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
-  // Left sidebar state
+  // Left emerald sidebar
   const [sidebarSearch, setSidebarSearch] = useState('');
-  const [jumpAyahInput, setJumpAyahInput] = useState('');
-  const [sidebarTab, setSidebarTab] = useState<'surah' | 'juz' | 'place'>('surah');
+  const [sidebarTab, setSidebarTab] = useState<'surah' | 'juz'>('surah');
   const [isLeftDrawerOpen, setIsLeftDrawerOpen] = useState(false);
 
-  // Right assistant panel state (View | Alem Ai | Recite)
-  const [rightTab, setRightTab] = useState<'view' | 'alem' | 'recite'>('alem');
+  // Right top card (তাফসীর | শব্দার্থ) & mobile drawer
+  const [infoTab, setInfoTab] = useState<'tafsir' | 'words'>('tafsir');
+  const [selectedTafsirSource, setSelectedTafsirSource] = useState('ahsanul-bayaan');
   const [isRightDrawerOpen, setIsRightDrawerOpen] = useState(false);
 
-  // Selected Ayah context chips for Alem Ai
-  const [selectedAyahNums, setSelectedAyahNums] = useState<number[]>([]);
+  // Active focused Ayah (drives top Tafsir/Words card & Alem Ai context)
+  const [focusedAyahNum, setFocusedAyahNum] = useState<number>(initialActiveWordByWordAyah || 1);
+  const [activeWordByWordAyah, setActiveWordByWordAyah] = useState<number | null>(initialActiveWordByWordAyah);
 
-  // Alem Ai panel state
+  // Real Tafsir state for focused Ayah
+  const focusedKey = `${currentSurahNumber}:${focusedAyahNum}`;
+  const [tafsirState, setTafsirState] = useState<{ key: string; items: TafsirEntry[] }>({
+    key: focusedKey,
+    items: getTafsirForAyah(currentSurahNumber, focusedAyahNum)
+  });
+  const [isLoadingTafsir, setIsLoadingTafsir] = useState(false);
+
+  // Alem Ai bottom emerald card state
   const [aiQuery, setAiQuery] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
   const [aiResult, setAiResult] = useState<AISearchResult | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
-  const [isListening, setIsListening] = useState(false);
   const aiInputRef = useRef<HTMLInputElement>(null);
-
-  // Single-Ayah inline word-by-word toggle
-  const [activeWordByWordAyah, setActiveWordByWordAyah] = useState<number | null>(initialActiveWordByWordAyah);
 
   // Display preferences
   const [arabicFontSize, setArabicFontSize] = useState(32);
   const [showEnglish, setShowEnglish] = useState(true);
   const [showBangla, setShowBangla] = useState(true);
-  const [showTransliteration, setShowTransliteration] = useState(false);
-  const [showWordByWord, setShowWordByWord] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
   const [isDark, setIsDark] = useState(false);
+
+  // Modals / Drawers
+  const [selectedWord, setSelectedWord] = useState<QuranWord | null>(null);
+  const [selectedTafsirAyah, setSelectedTafsirAyah] = useState<Ayah | null>(null);
+  const [selectedRelatedAyah, setSelectedRelatedAyah] = useState<{ surah: number; ayah: number } | null>(null);
+
+  const currentSurah = getSurahByNumber(currentSurahNumber) || SURAHS_DATA[0];
+  const isThisSurahPlaying = isPlaying && playingSurah === currentSurahNumber;
+  const focusedAyahObj = useMemo(
+    () => ayahs.find((a) => a.ayah_number === focusedAyahNum) || ayahs[0] || null,
+    [ayahs, focusedAyahNum]
+  );
+
+  const availableTafsirs = useMemo(() => {
+    if (tafsirState.key === focusedKey) return tafsirState.items;
+    return getTafsirForAyah(currentSurahNumber, focusedAyahNum);
+  }, [tafsirState, focusedKey, currentSurahNumber, focusedAyahNum]);
+
+  const activeTafsir = useMemo(
+    () => availableTafsirs.find((e) => e.source_id === selectedTafsirSource) || availableTafsirs[0] || null,
+    [availableTafsirs, selectedTafsirSource]
+  );
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -141,14 +132,7 @@ export function QuranReader({
     else document.documentElement.classList.remove('dark');
   };
 
-  // Modals / Drawers
-  const [selectedWord, setSelectedWord] = useState<QuranWord | null>(null);
-  const [selectedTafsirAyah, setSelectedTafsirAyah] = useState<Ayah | null>(null);
-  const [selectedRelatedAyah, setSelectedRelatedAyah] = useState<{ surah: number; ayah: number } | null>(null);
-
-  const currentSurah = getSurahByNumber(currentSurahNumber) || SURAHS_DATA[0];
-  const isThisSurahPlaying = isPlaying && playingSurah === currentSurahNumber;
-
+  // Load Surah ayahs
   useEffect(() => {
     let isMounted = true;
     setSurah(currentSurahNumber);
@@ -173,12 +157,34 @@ export function QuranReader({
     };
   }, [currentSurahNumber, setSurah, reloadToken]);
 
+  // Fetch real Tafsir for focused Ayah
+  useEffect(() => {
+    let cancelled = false;
+    const key = `${currentSurahNumber}:${focusedAyahNum}`;
+    const timer = window.setTimeout(() => setIsLoadingTafsir(true), 0);
+
+    fetchTafsirForAyah(currentSurahNumber, focusedAyahNum)
+      .then((items) => {
+        if (!cancelled) setTafsirState({ key, items });
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingTafsir(false);
+      });
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [currentSurahNumber, focusedAyahNum]);
+
   const handleSelectSurah = (num: number) => {
     if (num !== currentSurahNumber) {
-      setIsLoading(true);
+      const pre = PRELOADED_AYAHS[num];
+      setAyahs(pre || []);
+      setIsLoading(!pre);
       setLoadError(null);
       setActiveWordByWordAyah(null);
-      setSelectedAyahNums([]);
+      setFocusedAyahNum(1);
       setAiResult(null);
       setAiError(null);
       setCurrentSurahNumber(num);
@@ -187,46 +193,19 @@ export function QuranReader({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleRetryLoad = () => {
-    setIsLoading(true);
-    setLoadError(null);
-    setReloadToken((n) => n + 1);
-  };
-
   const handleNavigateToAyah = (surahNum: number, ayahNum: number) => {
     if (surahNum !== currentSurahNumber) {
-      setIsLoading(true);
+      const pre = PRELOADED_AYAHS[surahNum];
+      setAyahs(pre || []);
+      setIsLoading(!pre);
       setLoadError(null);
       setCurrentSurahNumber(surahNum);
     }
+    setFocusedAyahNum(ayahNum);
     setTimeout(() => {
       const el = document.getElementById(`ayah-${surahNum}-${ayahNum}`);
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 350);
-  };
-
-  const handleJumpAyahSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const num = parseInt(jumpAyahInput.trim(), 10);
-    if (!isNaN(num) && num >= 1 && num <= currentSurah.verses_count) {
-      handleNavigateToAyah(currentSurahNumber, num);
-      setSelectedAyahNums((prev) => (prev.includes(num) ? prev : [...prev, num].slice(-4)));
-      setJumpAyahInput('');
-      setIsLeftDrawerOpen(false);
-    }
-  };
-
-  const handleToggleSelectAyah = (ayahNum: number) => {
-    setSelectedAyahNums((prev) =>
-      prev.includes(ayahNum) ? prev.filter((n) => n !== ayahNum) : [...prev, ayahNum].slice(-4)
-    );
-  };
-
-  const handleAskAlemAiFromAyah = (ayah: Ayah) => {
-    setSelectedAyahNums((prev) => (prev.includes(ayah.ayah_number) ? prev : [...prev, ayah.ayah_number].slice(-4)));
-    setRightTab('alem');
-    setIsRightDrawerOpen(true);
-    setTimeout(() => aiInputRef.current?.focus(), 150);
+    }, 300);
   };
 
   const handleAskAlemAi = async (questionText: string) => {
@@ -236,7 +215,6 @@ export function QuranReader({
     setAiError(null);
     setAiQuery(q);
 
-    const primaryAyah = selectedAyahNums[0];
     const customApiKey = typeof window !== 'undefined' ? localStorage.getItem('gemini_free_api_key')?.trim() : undefined;
     const modelName = typeof window !== 'undefined' ? localStorage.getItem('gemini_model') || undefined : undefined;
 
@@ -249,24 +227,22 @@ export function QuranReader({
           body: JSON.stringify({
             query: q,
             surahContext: currentSurahNumber,
-            ayahContext: primaryAyah,
+            ayahContext: focusedAyahNum,
             language,
             customApiKey: customApiKey || undefined,
             modelName
           })
         });
-        if (res.ok) {
-          data = (await res.json()) as AISearchResult;
-        }
+        if (res.ok) data = (await res.json()) as AISearchResult;
       } catch {
-        // Static environment fallback
+        // Static export fallback
       }
 
       if (!data) {
         data = await queryAIStudyAssistant({
           query: q,
           surahContext: currentSurahNumber,
-          ayahContext: primaryAyah,
+          ayahContext: focusedAyahNum,
           language,
           customApiKey: customApiKey || undefined,
           modelName
@@ -275,580 +251,422 @@ export function QuranReader({
 
       setAiResult(data);
     } catch {
-      setAiError(t('উত্তর তৈরি করা যায়নি। আবার চেষ্টা করুন।', 'Could not generate a response. Please try again.'));
+      setAiError(t('উত্তর তৈরি করা যায়নি। আবার চেষ্টা করুন।', 'Could not generate a response.'));
     } finally {
       setAiLoading(false);
     }
   };
 
-  const handleMicClick = () => {
-    const win = typeof window !== 'undefined' ? (window as WindowWithSpeech) : undefined;
-    const SpeechRecognition = win?.SpeechRecognition || win?.webkitSpeechRecognition;
-    if (!SpeechRecognition) return;
-    try {
-      const recognition = new SpeechRecognition();
-      recognition.lang = language === 'bn' ? 'bn-BD' : 'en-US';
-      recognition.continuous = false;
-      recognition.interimResults = false;
-      recognition.onstart = () => setIsListening(true);
-      recognition.onend = () => setIsListening(false);
-      recognition.onerror = () => setIsListening(false);
-      recognition.onresult = (event) => {
-        const transcript = event.results?.[0]?.[0]?.transcript;
-        if (transcript) {
-          setAiQuery(transcript);
-          handleAskAlemAi(transcript);
-        }
-      };
-      recognition.start();
-    } catch {
-      setIsListening(false);
-    }
-  };
-
   const filteredSurahs = useMemo(() => {
     const q = sidebarSearch.toLowerCase().trim();
-    return SURAHS_DATA.filter((s) => {
-      if (sidebarTab === 'place' && s.revelation_place !== currentSurah.revelation_place) return false;
-      if (!q) return true;
-      return (
+    if (!q) return SURAHS_DATA;
+    return SURAHS_DATA.filter(
+      (s) =>
         s.number.toString().includes(q) ||
         s.name_en.toLowerCase().includes(q) ||
         s.name_bn.includes(q) ||
         s.name_ar.includes(q) ||
         s.translation_en.toLowerCase().includes(q)
-      );
-    });
-  }, [sidebarSearch, sidebarTab, currentSurah.revelation_place]);
+    );
+  }, [sidebarSearch]);
 
-  const suggestedQuestions = useMemo(() => {
-    if (language === 'bn') {
-      return [
-        'এই আয়াতের তাফসীর সহজে বুঝিয়ে দাও',
-        'এই সূরার মূল শিক্ষা কী?',
-        `সূরা ${currentSurah.name_bn} নাযিলের প্রেক্ষাপট কী?`
-      ];
-    }
-    return [
-      'Explain this ayah tafsir simply',
-      `What is the main lesson of Surah ${currentSurah.name_en}?`,
-      `What is the revelation context of Surah ${currentSurah.name_en}?`
-    ];
-  }, [language, currentSurah.name_bn, currentSurah.name_en]);
-
-  /* ---------------- Reusable Left Sidebar Content ---------------- */
-  const leftSidebarContent = (
-    <div className="flex flex-col h-full gap-3">
-      {/* Surah Info Card with serene geometric crest */}
-      <div className="rounded-2xl bg-[var(--card)] border border-[var(--border)] overflow-hidden shrink-0">
-        <div className="relative h-24 bg-gradient-to-br from-[#eef4f2] via-[#e4eeea] to-[#d6e7e1] dark:from-[#162721] dark:via-[#12201b] dark:to-[#0e1a16] flex items-center justify-center px-4">
-          <div className="absolute inset-0 bg-islamic-pattern opacity-40" />
-          <span className="font-arabic text-3xl text-[var(--primary)]/85 relative z-10 select-none">
-            سُورَةُ {currentSurah.name_ar}
-          </span>
-          <Link
-            href="/study"
-            className="absolute top-2.5 right-2.5 w-7 h-7 rounded-lg bg-[var(--card)]/90 border border-[var(--border)] flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors"
-            title="View bookmarks"
-          >
-            <Bookmark className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-        <div className="p-3.5 flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <h1 className="text-base font-bold text-[var(--foreground)] truncate">
-              {language === 'bn' ? currentSurah.name_bn : currentSurah.name_en}
-            </h1>
-            <p className="text-xs text-[var(--muted-foreground)] truncate">
-              {language === 'bn' ? currentSurah.translation_bn : currentSurah.translation_en}
-            </p>
-          </div>
-          <div className="text-right text-[11px] text-[var(--muted-foreground)] shrink-0">
-            <div>{currentSurah.revelation_place}</div>
-            <div>{currentSurah.verses_count} ayah</div>
+  /* ---------------- LEFT: DEEP EMERALD SIDEBAR ---------------- */
+  const leftSidebar = (
+    <div className="h-full rounded-2xl lg:rounded-3xl bg-[#0b3d2e] text-[#fdf8ee] flex flex-col overflow-hidden shadow-md border border-[#c9a86a]/25">
+      {/* Sidebar Brand Header */}
+      <div className="px-4 pt-4 pb-3 flex items-center gap-2.5 border-b border-white/10 shrink-0">
+        <QuranlyLogo className="w-9 h-9 rounded-xl shrink-0" />
+        <div className="min-w-0">
+          <div className="text-base font-bold tracking-tight text-[#fdf8ee] leading-none">Quranly</div>
+          <div className="text-[10px] text-[#c9a86a] font-bangla mt-1 truncate">
+            {t('বাংলা কুরআন রিডার', 'Bangla Quran Reader')}
           </div>
         </div>
       </div>
 
-      {/* Surah Search + Navigation List */}
-      <div className="rounded-2xl bg-[var(--card)] border border-[var(--border)] flex-1 min-h-0 flex flex-col overflow-hidden">
-        <div className="p-2.5 space-y-2 border-b border-[var(--border)]">
-          <div className="flex items-center gap-1.5">
-            <div className="relative flex-1 min-w-0">
-              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]" />
-              <input
-                type="text"
-                value={sidebarSearch}
-                onChange={(e) => setSidebarSearch(e.target.value)}
-                placeholder={t('সূরা খুঁজুন', 'Search Surah')}
-                className="w-full pl-8 pr-2 py-1.5 text-xs rounded-lg bg-[var(--muted)] border border-transparent focus:border-[var(--primary)] focus:bg-[var(--card)] outline-none text-[var(--foreground)]"
-              />
-            </div>
-            <form onSubmit={handleJumpAyahSubmit} className="w-20 shrink-0">
-              <input
-                type="number"
-                min={1}
-                max={currentSurah.verses_count}
-                value={jumpAyahInput}
-                onChange={(e) => setJumpAyahInput(e.target.value)}
-                placeholder="Ayah →"
-                className="w-full px-2 py-1.5 text-xs rounded-lg bg-[var(--muted)] border border-transparent focus:border-[var(--primary)] focus:bg-[var(--card)] outline-none text-[var(--foreground)]"
-              />
-            </form>
-          </div>
-
-          <div className="grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-[var(--muted)] text-[11px] font-medium">
-            {([
-              { id: 'surah', label: t('সূরা', 'Surah') },
-              { id: 'juz', label: t('পারা', 'Juz') },
-              { id: 'place', label: currentSurah.revelation_place === 'Meccan' ? t('মাক্কী', 'Makkah') : t('মাদানী', 'Madinah') }
-            ] as const).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setSidebarTab(tab.id)}
-                className={`py-1 rounded-md transition-colors cursor-pointer ${
-                  sidebarTab === tab.id
-                    ? 'bg-[var(--card)] text-[var(--foreground)] font-semibold shadow-2xs'
-                    : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+      {/* Search Bar + Surah/Juz Tabs */}
+      <div className="p-3 space-y-2.5 border-b border-white/10 shrink-0">
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#fdf8ee]/55" />
+          <input
+            type="text"
+            value={sidebarSearch}
+            onChange={(e) => setSidebarSearch(e.target.value)}
+            placeholder={t('সূরা খুঁজুন...', 'Search Surah...')}
+            className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl bg-white/10 border border-white/10 focus:border-[#c9a86a] text-[#fdf8ee] placeholder:text-[#fdf8ee]/50 outline-none font-bangla"
+          />
         </div>
 
-        <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5">
-          {sidebarTab === 'juz'
-            ? Array.from({ length: 30 }, (_, i) => i + 1).map((juzNum) => {
-                const startSurah = SURAHS_DATA.find((s) => s.juz_start === juzNum) || SURAHS_DATA[0];
-                return (
-                  <button
-                    key={juzNum}
-                    type="button"
-                    onClick={() => handleSelectSurah(startSurah.number)}
-                    className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs hover:bg-[var(--muted)] text-[var(--foreground)] transition-colors cursor-pointer"
-                  >
-                    <span className="font-semibold">{t(`পারা ${juzNum}`, `Juz ${juzNum}`)}</span>
-                    <span className="text-[11px] text-[var(--muted-foreground)] truncate max-w-[120px]">
-                      {language === 'bn' ? startSurah.name_bn : startSurah.name_en}
+        <div className="flex items-center justify-between text-xs">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSidebarTab('surah')}
+              className={`pb-1 font-semibold border-b-2 transition-colors cursor-pointer font-bangla ${
+                sidebarTab === 'surah'
+                  ? 'border-[#c9a86a] text-[#fdf8ee]'
+                  : 'border-transparent text-[#fdf8ee]/60 hover:text-[#fdf8ee]'
+              }`}
+            >
+              {t('সূরা', 'Surah')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSidebarTab('juz')}
+              className={`pb-1 font-semibold border-b-2 transition-colors cursor-pointer font-bangla ${
+                sidebarTab === 'juz'
+                  ? 'border-[#c9a86a] text-[#fdf8ee]'
+                  : 'border-transparent text-[#fdf8ee]/60 hover:text-[#fdf8ee]'
+              }`}
+            >
+              {t('পারা', 'Juz')}
+            </button>
+          </div>
+          <span className="text-[10px] text-[#e7cf9a] font-bangla">{t('১১৪টি সূরা', '114 Surahs')}</span>
+        </div>
+      </div>
+
+      {/* Scrollable Surah / Juz List */}
+      <div className="flex-1 overflow-y-auto p-2 space-y-1">
+        {sidebarTab === 'juz'
+          ? Array.from({ length: 30 }, (_, i) => i + 1).map((juzNum) => {
+              const startSurah = SURAHS_DATA.find((s) => s.juz_start === juzNum) || SURAHS_DATA[0];
+              return (
+                <button
+                  key={juzNum}
+                  type="button"
+                  onClick={() => handleSelectSurah(startSurah.number)}
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs hover:bg-white/10 text-[#fdf8ee]/90 transition-colors cursor-pointer font-bangla"
+                >
+                  <span className="font-semibold">{t(`পারা ${toBanglaDigits(juzNum)}`, `Juz ${juzNum}`)}</span>
+                  <span className="text-[11px] text-[#c9a86a] truncate max-w-[110px]">
+                    {language === 'bn' ? startSurah.name_bn : startSurah.name_en}
+                  </span>
+                </button>
+              );
+            })
+          : filteredSurahs.map((s) => {
+              const active = s.number === currentSurahNumber;
+              return (
+                <button
+                  key={s.number}
+                  type="button"
+                  onClick={() => handleSelectSurah(s.number)}
+                  className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#fdf8ee] text-[#0b3d2e] shadow-xs'
+                      : 'hover:bg-white/8 text-[#fdf8ee]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={`w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 ${
+                        active
+                          ? 'bg-[#0b3d2e] text-[#fdf8ee]'
+                          : 'bg-white/10 text-[#e7cf9a]'
+                      }`}
+                    >
+                      {language === 'bn' ? toBanglaDigits(s.number) : s.number}
                     </span>
-                  </button>
-                );
-              })
-            : filteredSurahs.map((s) => {
-                const active = s.number === currentSurahNumber;
-                return (
-                  <button
-                    key={s.number}
-                    type="button"
-                    onClick={() => handleSelectSurah(s.number)}
-                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-[var(--primary-light)] text-[var(--primary)] font-semibold'
-                        : 'hover:bg-[var(--muted)] text-[var(--foreground)]'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className={`text-[11px] w-5 shrink-0 ${active ? 'text-[var(--primary)] font-bold' : 'text-[var(--muted-foreground)]'}`}>
-                        {s.number}
-                      </span>
-                      <span className="text-xs truncate">
+                    <div className="min-w-0">
+                      <div className={`text-xs font-bold truncate font-bangla ${active ? 'text-[#0b3d2e]' : 'text-[#fdf8ee]'}`}>
                         {language === 'bn' ? s.name_bn : s.name_en}
-                      </span>
+                      </div>
+                      <div className={`text-[10px] truncate ${active ? 'text-[#0b3d2e]/70' : 'text-[#fdf8ee]/55'}`}>
+                        {s.name_en} · {s.verses_count} {t('আয়াত', 'v')}
+                      </div>
                     </div>
-                    <span className="text-[11px] text-[var(--muted-foreground)] truncate max-w-[90px] shrink-0">
-                      {s.translation_en}
-                    </span>
-                  </button>
-                );
-              })}
+                  </div>
+                  <span className={`font-arabic text-base shrink-0 ${active ? 'text-[#9e7d41]' : 'text-[#c9a86a]/90'}`}>
+                    {s.name_ar}
+                  </span>
+                </button>
+              );
+            })}
+      </div>
+
+      {/* Pinned Daily Verse Mini Card */}
+      <div className="p-3 border-t border-white/10 bg-[#082d22] shrink-0">
+        <div className="flex items-start gap-2.5">
+          <span className="w-7 h-7 rounded-full bg-[#c9a86a]/15 text-[#c9a86a] flex items-center justify-center shrink-0 mt-0.5">
+            <Moon className="w-3.5 h-3.5" />
+          </span>
+          <div className="text-[11px] leading-snug font-bangla">
+            <div className="font-semibold text-[#e7cf9a]">{t('প্রতিদিনের আয়াত', 'Daily Verse')}</div>
+            <p className="text-[#fdf8ee]/80 mt-0.5">
+              “নিশ্চয়ই আল্লাহ ধৈর্যশীলদের সাথে আছেন।”
+            </p>
+            <span className="text-[10px] text-[#c9a86a]/85">— সূরা বাকারা : ১৫৩</span>
+          </div>
         </div>
       </div>
     </div>
   );
 
-  /* ---------------- Reusable Right Panel Content ---------------- */
-  const rightPanelContent = (
-    <div className="rounded-2xl bg-[var(--card)] border border-[var(--border)] h-full flex flex-col overflow-hidden">
-      {/* Segmented Top Tabs: View | Alem Ai | Recite */}
-      <div className="p-2 border-b border-[var(--border)] shrink-0">
-        <div className="grid grid-cols-3 gap-1 p-0.5 rounded-xl bg-[var(--muted)] text-xs font-medium">
+  /* ---------------- RIGHT: SPLIT TAFSIR CARD + DEEP EMERALD ALEM AI CARD ---------------- */
+  const rightPanel = (
+    <div className="flex flex-col h-full gap-3">
+      {/* TOP CARD: তাফসীর | শব্দার্থ */}
+      <div className="rounded-2xl bg-[var(--card)] border border-[var(--border)] flex-1 min-h-0 flex flex-col overflow-hidden shadow-xs">
+        <div className="px-4 pt-3 pb-2 border-b border-[var(--border)] flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-4 text-xs">
+            <button
+              type="button"
+              onClick={() => setInfoTab('tafsir')}
+              className={`pb-1.5 font-bold border-b-2 transition-colors cursor-pointer font-bangla ${
+                infoTab === 'tafsir'
+                  ? 'border-[#c9a86a] text-[var(--primary)] dark:text-[#fdf8ee]'
+                  : 'border-transparent text-[var(--muted-foreground)]'
+              }`}
+            >
+              {t('তাফসীর', 'Tafsir')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setInfoTab('words')}
+              className={`pb-1.5 font-bold border-b-2 transition-colors cursor-pointer font-bangla ${
+                infoTab === 'words'
+                  ? 'border-[#c9a86a] text-[var(--primary)] dark:text-[#fdf8ee]'
+                  : 'border-transparent text-[var(--muted-foreground)]'
+              }`}
+            >
+              {t('শব্দার্থ', 'Words')}
+            </button>
+          </div>
+          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[var(--primary-light)] text-[var(--primary)]">
+            {currentSurahNumber}:{focusedAyahNum}
+          </span>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+          {infoTab === 'tafsir' ? (
+            <>
+              <div className="font-bold text-sm text-[var(--foreground)] font-bangla">
+                {t(`আয়াত ${toBanglaDigits(focusedAyahNum)} এর তাফসীর`, `Tafsir of Ayah ${focusedAyahNum}`)}
+              </div>
+
+              {isLoadingTafsir && !activeTafsir ? (
+                <div className="py-8 flex flex-col items-center gap-2 text-[var(--muted-foreground)]">
+                  <Loader2 className="w-4 h-4 animate-spin text-[var(--primary)]" />
+                  <span className="font-bangla">{t('তাফসীর লোড হচ্ছে...', 'Loading tafsir...')}</span>
+                </div>
+              ) : activeTafsir ? (
+                <>
+                  <p className="text-[var(--foreground)]/85 font-bangla-serif leading-[1.8] text-[13px] line-clamp-6">
+                    {activeTafsir.text}
+                  </p>
+
+                  {/* Source Chips */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                    <div className="flex flex-wrap gap-1.5">
+                      {TAFSIR_SOURCES.slice(0, 2).map((src) => (
+                        <button
+                          key={src.id}
+                          type="button"
+                          onClick={() => setSelectedTafsirSource(src.id)}
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border cursor-pointer transition-colors ${
+                            selectedTafsirSource === src.id
+                              ? 'bg-[var(--primary-light)] border-[var(--primary)]/40 text-[var(--primary)]'
+                              : 'bg-[var(--muted)] border-transparent text-[var(--muted-foreground)]'
+                          }`}
+                        >
+                          {src.id === 'ahsanul-bayaan' ? 'আহসানুল বায়ান' : 'ইবনে কাসীর'}
+                        </button>
+                      ))}
+                    </div>
+                    <Link
+                      href={`/tafsir?surah=${currentSurahNumber}&ayah=${focusedAyahNum}`}
+                      className="text-[11px] font-semibold text-[var(--primary)] dark:text-[var(--gold)] hover:underline font-bangla"
+                    >
+                      {t('আরও পড়ুন →', 'Read more →')}
+                    </Link>
+                  </div>
+
+                  {activeTafsir.authentic_hadith_refs && activeTafsir.authentic_hadith_refs[0] && (
+                    <div className="p-3 rounded-xl bg-[var(--primary-light)]/75 border border-[var(--gold)]/30 text-[11px] text-[var(--foreground)] font-bangla leading-relaxed">
+                      “{activeTafsir.authentic_hadith_refs[0]}”
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="py-6 text-center text-[var(--muted-foreground)] font-bangla space-y-2">
+                  <p>{t('এই আয়াতের তাফসীর এখন পাওয়া যাচ্ছে না।', 'Tafsir unavailable right now.')}</p>
+                  <Link
+                    href={`/tafsir?surah=${currentSurahNumber}&ayah=${focusedAyahNum}`}
+                    className="text-[var(--primary)] font-semibold hover:underline inline-block"
+                  >
+                    {t('তাফসীর পাতায় খুলুন →', 'Open in Tafsir Explorer →')}
+                  </Link>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="space-y-1.5">
+              {focusedAyahObj?.words && focusedAyahObj.words.length > 0 ? (
+                focusedAyahObj.words.map((w) => (
+                  <button
+                    key={w.id}
+                    type="button"
+                    onClick={() => setSelectedWord(w)}
+                    className="w-full p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--gold)] flex items-center justify-between gap-2 text-left cursor-pointer transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-[var(--foreground)] font-bangla truncate">
+                        {w.translation_bn || w.translation_en}
+                      </div>
+                      <div className="text-[10px] text-[var(--muted-foreground)] truncate">{w.translation_en}</div>
+                    </div>
+                    <span className="font-arabic text-lg text-[var(--primary)] dark:text-[var(--gold)] shrink-0">
+                      {w.arabic}
+                    </span>
+                  </button>
+                ))
+              ) : (
+                <p className="text-[var(--muted-foreground)] text-center py-6 font-bangla">
+                  {t('শব্দার্থ দেখতে কোনো আয়াত নির্বাচন করুন।', 'Select an ayah to inspect word meanings.')}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Previous / Next Ayah Footer */}
+        <div className="px-4 py-2.5 border-t border-[var(--border)] flex items-center justify-between text-xs font-semibold shrink-0 font-bangla">
           <button
             type="button"
-            onClick={() => setRightTab('view')}
-            className={`py-1.5 rounded-lg transition-colors cursor-pointer ${
-              rightTab === 'view'
-                ? 'bg-[var(--card)] text-[var(--foreground)] font-semibold shadow-2xs'
-                : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-            }`}
+            disabled={focusedAyahNum <= 1}
+            onClick={() => handleNavigateToAyah(currentSurahNumber, focusedAyahNum - 1)}
+            className="text-[var(--muted-foreground)] hover:text-[var(--primary)] disabled:opacity-35 inline-flex items-center gap-0.5 cursor-pointer"
           >
-            {t('ভিউ', 'View')}
+            <ChevronLeft className="w-3.5 h-3.5" />
+            <span>{t('পূর্ববর্তী', 'Prev')}</span>
           </button>
           <button
             type="button"
-            onClick={() => setRightTab('alem')}
-            className={`py-1.5 rounded-lg transition-colors cursor-pointer ${
-              rightTab === 'alem'
-                ? 'bg-[var(--card)] text-[var(--primary)] font-semibold shadow-2xs'
-                : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-            }`}
+            disabled={focusedAyahNum >= currentSurah.verses_count}
+            onClick={() => handleNavigateToAyah(currentSurahNumber, focusedAyahNum + 1)}
+            className="text-[var(--primary)] dark:text-[var(--gold)] hover:underline disabled:opacity-35 inline-flex items-center gap-0.5 cursor-pointer"
           >
-            Alem Ai
-          </button>
-          <button
-            type="button"
-            onClick={() => setRightTab('recite')}
-            className={`py-1.5 rounded-lg transition-colors cursor-pointer ${
-              rightTab === 'recite'
-                ? 'bg-[var(--card)] text-[var(--foreground)] font-semibold shadow-2xs'
-                : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-            }`}
-          >
-            {t('তিলাওয়াত', 'Recite')}
+            <span>{t('পরবর্তী', 'Next')}</span>
+            <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
 
-      {/* TAB 1: VIEW SETTINGS */}
-      {rightTab === 'view' && (
-        <div className="p-4 space-y-5 overflow-y-auto flex-1 text-xs">
-          <div className="space-y-2">
-            <div className="flex items-center justify-between font-medium text-[var(--foreground)]">
-              <span>{t('আরবি ফন্ট সাইজ', 'Arabic font size')}</span>
-              <span className="font-mono text-[var(--muted-foreground)]">{arabicFontSize}px</span>
+      {/* BOTTOM CARD: DEEP EMERALD ALEM AI ASSISTANT */}
+      <div className="rounded-2xl bg-[#0b3d2e] text-[#fdf8ee] border border-[#c9a86a]/40 overflow-hidden flex flex-col shadow-md shrink-0">
+        <div className="px-4 pt-3.5 pb-2.5 flex items-center gap-2.5">
+          <QuranlyLogo className="w-8 h-8 rounded-lg shrink-0" />
+          <div className="min-w-0">
+            <div className="text-sm font-bold text-[#e7cf9a] leading-tight">Alem Ai</div>
+            <div className="text-[10px] text-[#fdf8ee]/70 font-bangla">
+              {t('কুরআন সম্পর্কে জিজ্ঞাসা করুন', 'Ask about the Quran')}
             </div>
-            <input
-              type="range"
-              min={22}
-              max={46}
-              value={arabicFontSize}
-              onChange={(e) => setArabicFontSize(Number(e.target.value))}
-              className="w-full accent-[var(--primary)] cursor-pointer"
-            />
           </div>
-
-          <div className="space-y-2.5 pt-2 border-t border-[var(--border)]">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-              {t('প্রদর্শন সেটিংস', 'Display options')}
-            </div>
-            {[
-              { label: t('বাংলা অনুবাদ (তাইসীরুল কুরআন)', 'Bangla Translation'), checked: showBangla, onChange: setShowBangla },
-              { label: t('ইংরেজি অনুবাদ (Saheeh Int.)', 'English Translation'), checked: showEnglish, onChange: setShowEnglish },
-              { label: t('উচ্চারণ (Transliteration)', 'Transliteration'), checked: showTransliteration, onChange: setShowTransliteration },
-              { label: t('শব্দে শব্দে অর্থ বাটন', 'Word-by-word controls'), checked: showWordByWord, onChange: setShowWordByWord }
-            ].map((opt) => (
-              <label key={opt.label} className="flex items-center justify-between py-1 cursor-pointer text-[var(--foreground)]">
-                <span>{opt.label}</span>
-                <input
-                  type="checkbox"
-                  checked={opt.checked}
-                  onChange={(e) => opt.onChange(e.target.checked)}
-                  className="w-4 h-4 accent-[var(--primary)] cursor-pointer"
-                />
-              </label>
-            ))}
-          </div>
-
-          <div className="pt-2 border-t border-[var(--border)]">
-            <Link
-              href={`/tafsir?surah=${currentSurahNumber}`}
-              className="w-full py-2.5 px-3 rounded-xl bg-[var(--muted)] hover:bg-[var(--primary-light)] text-[var(--foreground)] hover:text-[var(--primary)] font-semibold flex items-center justify-center gap-2 transition-colors"
+          {aiResult && (
+            <button
+              type="button"
+              onClick={() => {
+                setAiResult(null);
+                setAiQuery('');
+              }}
+              className="ml-auto text-[10px] text-[#e7cf9a] hover:underline flex items-center gap-1 cursor-pointer"
             >
-              <BookOpen className="w-4 h-4" />
-              <span>{t('পূর্ণ সূরার তাফসীর দেখুন', 'Open full Surah Tafsir')}</span>
-            </Link>
-          </div>
+              <RotateCcw className="w-3 h-3" />
+              <span>{t('নতুন', 'New')}</span>
+            </button>
+          )}
         </div>
-      )}
 
-      {/* TAB 2: ALEM AI ASSISTANT */}
-      {rightTab === 'alem' && (
-        <div className="flex-1 min-h-0 flex flex-col">
-          {/* Messages / Empty Intro */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            {!aiLoading && !aiResult && !aiError && (
-              <div className="h-full flex flex-col items-center justify-center text-center py-6 space-y-2.5">
-                <div className="w-10 h-10 rounded-xl bg-[var(--primary-light)] text-[var(--primary)] flex items-center justify-center">
-                  <Sparkles className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="text-sm font-bold text-[var(--primary)]">Alem Ai</div>
-                  <div className="text-xs font-medium text-[var(--muted-foreground)]">
-                    {t('তাফসীর ও কুরআন সহকারী', 'Tafsir & Study Assist')}
-                  </div>
-                </div>
-                <p className="text-[11px] text-[var(--muted-foreground)] leading-relaxed max-w-[230px]">
-                  {t(
-                    'উত্তরসমূহ প্রামাণ্য কুরআন, তাফসীর ও সহীহ হাদিসের আলোকে প্রস্তুত করা হয়।',
-                    'Responses are grounded in authentic Quran, tafsir, and hadith sources.'
-                  )}
-                </p>
+        <div className="px-3.5 pb-2.5 max-h-36 overflow-y-auto text-[11px] font-bangla">
+          {aiLoading ? (
+            <div className="p-2.5 rounded-xl bg-white/10 text-[#fdf8ee]/85 flex items-center gap-2">
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#c9a86a]" />
+              <span>{t('উত্তর প্রস্তুত হচ্ছে...', 'Consulting sources...')}</span>
+            </div>
+          ) : aiError ? (
+            <div className="p-2.5 rounded-xl bg-rose-500/20 text-rose-100">{aiError}</div>
+          ) : aiResult ? (
+            <div className="p-2.5 rounded-xl bg-white/10 text-[#fdf8ee]/90 space-y-2 leading-relaxed">
+              <p className="line-clamp-5 whitespace-pre-line">{aiResult.answer}</p>
+              <div className="flex flex-wrap gap-1 pt-1 border-t border-white/10 text-[9px]">
+                <span className="text-[#c9a86a] font-semibold">{t('উৎস:', 'Sources:')}</span>
+                <span className="px-1.5 py-0.5 rounded-full bg-white/10">Ibn Kathir</span>
+                <span className="px-1.5 py-0.5 rounded-full bg-white/10">Ahsanul Bayaan</span>
               </div>
-            )}
-
-            {aiLoading && (
-              <div className="py-10 flex flex-col items-center gap-2.5 text-xs text-[var(--muted-foreground)]">
-                <Loader2 className="w-5 h-5 text-[var(--primary)] animate-spin" />
-                <span>{t('Alem Ai উত্তর প্রস্তুত করছে...', 'Alem Ai is analyzing sources...')}</span>
-              </div>
-            )}
-
-            {aiError && (
-              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-xs text-rose-700 dark:text-rose-200">
-                {aiError}
-              </div>
-            )}
-
-            {!aiLoading && aiResult && (
-              <div className="space-y-3 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[var(--primary)]">Alem Ai</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAiResult(null);
-                      setAiQuery('');
-                    }}
-                    className="text-[11px] text-[var(--muted-foreground)] hover:text-[var(--foreground)] flex items-center gap-1 cursor-pointer"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                    <span>{t('নতুন', 'Clear')}</span>
-                  </button>
-                </div>
-
-                <div className="p-3 rounded-xl bg-[var(--muted)]/70 text-[var(--foreground)] leading-relaxed whitespace-pre-line font-bangla">
-                  {aiResult.answer}
-                </div>
-
-                {aiResult.references.length > 0 && (
-                  <div className="space-y-2">
-                    <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-                      {t('যাচাইকৃত আয়াত', 'Verified References')}
-                    </div>
-                    {aiResult.references.slice(0, 4).map((ref, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => {
-                          handleNavigateToAyah(ref.surah, ref.ayah);
-                          setIsRightDrawerOpen(false);
-                        }}
-                        className="w-full text-left p-2.5 rounded-xl border border-[var(--border)] hover:border-[var(--primary)] bg-[var(--card)] space-y-1 transition-colors cursor-pointer"
-                      >
-                        <div className="flex items-center justify-between text-[11px] font-semibold text-[var(--primary)]">
-                          <span>{ref.surah}:{ref.ayah}</span>
-                          <ArrowRight className="w-3 h-3" />
-                        </div>
-                        <p className="font-arabic text-sm text-[var(--foreground)] text-right leading-relaxed" dir="rtl">
-                          {ref.text_ar}
-                        </p>
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[var(--border)]">
-                  <span className="text-[10px] font-semibold text-[var(--muted-foreground)]">{t('উৎস:', 'Sources:')}</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--gold-light)] text-[var(--gold-foreground)] font-semibold">Ibn Kathir</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--primary-light)] text-[var(--primary)] font-semibold">Ahsanul Bayaan</span>
-                </div>
-
-                <p className="text-[10px] text-[var(--muted-foreground)] leading-relaxed">
-                  {aiResult.scholarly_caveat}
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* Suggested Prompts */}
-          {!aiResult && !aiLoading && (
-            <div className="px-3 pb-2 space-y-1 border-t border-[var(--border)]/60 pt-2">
-              {suggestedQuestions.map((sq, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => handleAskAlemAi(sq)}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] text-[var(--muted-foreground)] hover:text-[var(--primary)] hover:bg-[var(--primary-light)]/60 flex items-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <Sparkles className="w-3 h-3 shrink-0 text-[var(--primary)]/70" />
-                  <span className="truncate">{sq}</span>
-                </button>
-              ))}
+            </div>
+          ) : (
+            <div className="p-2.5 rounded-xl bg-white/10 text-[#fdf8ee]/85 leading-relaxed">
+              {t(
+                `আসসালামু আলাইকুম! সূরা ${currentSurah.name_bn} বা আয়াত ${currentSurahNumber}:${focusedAyahNum} সম্পর্কে কী জানতে চান?`,
+                `Assalamu Alaikum! Ask Alem Ai about Surah ${currentSurah.name_en} [${currentSurahNumber}:${focusedAyahNum}].`
+              )}
             </div>
           )}
-
-          {/* Selected Ayah Chips + Composer */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleAskAlemAi(aiQuery);
-            }}
-            className="p-3 border-t border-[var(--border)] space-y-2 shrink-0 bg-[var(--card)]"
-          >
-            {selectedAyahNums.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {selectedAyahNums.map((num) => (
-                  <button
-                    key={num}
-                    type="button"
-                    onClick={() => setSelectedAyahNums((prev) => prev.filter((n) => n !== num))}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--primary-light)] text-[var(--primary)] text-[11px] font-semibold cursor-pointer"
-                    title="Remove ayah context"
-                  >
-                    <span>{currentSurahNumber}:{num}</span>
-                    <X className="w-3 h-3" />
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <div className="flex items-center gap-1.5 p-1.5 pl-3 rounded-xl border border-[var(--border)] focus-within:border-[var(--primary)] bg-[var(--background)]">
-              <input
-                ref={aiInputRef}
-                type="text"
-                value={aiQuery}
-                onChange={(e) => setAiQuery(e.target.value)}
-                placeholder={t('Alem Ai-কে প্রশ্ন করুন...', 'Ask Alem Ai about selected ayah...')}
-                className="flex-1 min-w-0 bg-transparent text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] outline-none font-bangla"
-              />
-              <button
-                type="button"
-                onClick={handleMicClick}
-                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                  isListening ? 'text-rose-600' : 'text-[var(--muted-foreground)] hover:text-[var(--primary)]'
-                }`}
-                aria-label="Voice input"
-              >
-                <Mic className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="submit"
-                disabled={aiLoading || !aiQuery.trim()}
-                className="w-7 h-7 rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-35 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
-                aria-label="Send to Alem Ai"
-              >
-                {aiLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-              </button>
-            </div>
-
-            <div className="flex justify-end">
-              <Link href="/ai-study" className="text-[10px] text-[var(--muted-foreground)] hover:text-[var(--primary)]">
-                {t('পূর্ণ স্ক্রিনে Alem Ai খুলুন →', 'Open full Alem Ai →')}
-              </Link>
-            </div>
-          </form>
         </div>
-      )}
 
-      {/* TAB 3: RECITE CONTROLS */}
-      {rightTab === 'recite' && (
-        <div className="p-4 space-y-4 overflow-y-auto flex-1 text-xs">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleAskAlemAi(aiQuery);
+          }}
+          className="px-3.5 pb-2 flex items-center gap-1.5"
+        >
+          <input
+            ref={aiInputRef}
+            type="text"
+            value={aiQuery}
+            onChange={(e) => setAiQuery(e.target.value)}
+            placeholder={t('আপনার প্রশ্ন লিখুন...', 'Ask Alem Ai...')}
+            className="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 focus:border-[#c9a86a] text-xs text-[#fdf8ee] placeholder:text-[#fdf8ee]/50 outline-none font-bangla"
+          />
           <button
-            type="button"
-            onClick={() => (isThisSurahPlaying ? pause() : playAyah(currentSurahNumber, 1))}
-            className="w-full py-2.5 px-4 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            type="submit"
+            disabled={aiLoading || !aiQuery.trim()}
+            className="w-8 h-8 rounded-xl bg-[#c9a86a] hover:bg-[#d9bc82] disabled:opacity-40 text-[#0b3d2e] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+            aria-label="Send to Alem Ai"
           >
-            {isBuffering && isThisSurahPlaying ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : isThisSurahPlaying ? (
-              <Pause className="w-4 h-4" />
-            ) : (
-              <Play className="w-4 h-4" />
-            )}
-            <span>
-              {isThisSurahPlaying
-                ? t('তিলাওয়াত বিরতি দিন', 'Pause Recitation')
-                : t(`সূরা ${currentSurah.name_bn} শুনুন`, `Play Surah ${currentSurah.name_en}`)}
-            </span>
+            {aiLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
           </button>
+        </form>
 
-          <div className="space-y-1.5">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-              {t('ক্বারী নির্বাচন', 'Reciter')}
-            </div>
-            <div className="space-y-1">
-              {RECITERS_DATA.map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() => setReciter(r.id)}
-                  className={`w-full text-left px-3 py-2 rounded-xl border transition-colors flex items-center justify-between cursor-pointer ${
-                    r.id === reciterId
-                      ? 'border-[var(--primary)] bg-[var(--primary-light)] text-[var(--primary)] font-semibold'
-                      : 'border-[var(--border)] hover:bg-[var(--muted)] text-[var(--foreground)]'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="truncate">{language === 'bn' ? r.name_bn || r.name : r.name}</div>
-                    <div className="text-[10px] opacity-75">{r.bitrate}</div>
-                  </div>
-                  <Volume2 className="w-3.5 h-3.5 shrink-0 opacity-70" />
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--border)]">
+        {/* Pre-made quick prompt chips */}
+        <div className="px-3.5 pb-3 flex flex-wrap gap-1.5 text-[10px] font-bangla">
+          {[
+            t('আয়াতের ব্যাখ্যা দিন', 'Explain ayah'),
+            t('মূল শিক্ষা কী?', 'Main lesson?')
+          ].map((prompt) => (
             <button
+              key={prompt}
               type="button"
-              onClick={() => setSpeed(playbackRate === 1 ? 1.25 : playbackRate === 1.25 ? 1.5 : playbackRate === 1.5 ? 0.75 : 1)}
-              className="py-2 rounded-xl border border-[var(--border)] hover:bg-[var(--muted)] font-mono font-semibold text-[var(--foreground)] cursor-pointer"
+              onClick={() => handleAskAlemAi(prompt)}
+              className="px-2 py-0.5 rounded-full bg-white/10 hover:bg-[#c9a86a]/25 text-[#e7cf9a] border border-white/10 cursor-pointer transition-colors"
             >
-              Speed {playbackRate}x
+              {prompt}
             </button>
-            <button
-              type="button"
-              onClick={() => setRepeat(repeatMode === 'none' ? 'single' : repeatMode === 'single' ? 'surah' : 'none')}
-              className={`py-2 rounded-xl border font-semibold cursor-pointer ${
-                repeatMode !== 'none'
-                  ? 'border-[var(--primary)] bg-[var(--primary-light)] text-[var(--primary)]'
-                  : 'border-[var(--border)] hover:bg-[var(--muted)] text-[var(--foreground)]'
-              }`}
-            >
-              Repeat: {repeatMode}
-            </button>
-          </div>
-
-          <div className="pt-2 border-t border-[var(--border)] flex flex-col gap-1.5">
-            <Link
-              href="/listen"
-              className="py-2 px-3 rounded-xl bg-[var(--muted)] hover:bg-[var(--primary-light)] text-[var(--foreground)] hover:text-[var(--primary)] font-medium flex items-center justify-center gap-1.5 transition-colors"
-            >
-              <Volume2 className="w-3.5 h-3.5" />
-              <span>{t('অডিও স্টুডিও খুলুন', 'Open Audio Studio')}</span>
-            </Link>
-            <Link
-              href="/#azan"
-              className="py-2 px-3 rounded-xl bg-[var(--muted)] hover:bg-[var(--primary-light)] text-[var(--foreground)] hover:text-[var(--primary)] font-medium flex items-center justify-center gap-1.5 transition-colors"
-            >
-              <Radio className="w-3.5 h-3.5" />
-              <span>{t('আযান সমগ্র শুনুন', 'Azan Collection')}</span>
-            </Link>
-          </div>
+          ))}
         </div>
-      )}
+      </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[var(--background)] pb-28">
-      <div className="max-w-[1440px] mx-auto px-2 sm:px-4 pt-3 sm:pt-4">
+    <div className="min-h-screen bg-[var(--background)] pb-32">
+      <div className="max-w-[1460px] mx-auto px-2 sm:px-4 pt-3 sm:pt-4">
         <div className="flex items-start gap-3 sm:gap-4">
 
-          {/* LEFT SIDEBAR (Desktop — hidden in Focus Mode) */}
+          {/* LEFT EMERALD SIDEBAR (Desktop) */}
           {!focusMode && (
-            <aside className="hidden lg:block w-[265px] shrink-0 sticky top-[72px] h-[calc(100vh-140px)]">
-              {leftSidebarContent}
+            <aside className="hidden lg:block w-[268px] shrink-0 sticky top-[68px] h-[calc(100vh-146px)]">
+              {leftSidebar}
             </aside>
           )}
 
-          {/* CENTER READING CANVAS */}
-          <main className={`flex-1 min-w-0 rounded-2xl bg-[var(--card)] border border-[var(--border)] overflow-hidden ${focusMode ? 'max-w-4xl mx-auto' : ''}`}>
-            {/* Sticky Reader Toolbar: Surah | A- A+ | Translation ON/OFF | Focus Mode | Dark */}
+          {/* CENTER WARM PAPER READING CANVAS */}
+          <main className={`flex-1 min-w-0 rounded-2xl lg:rounded-3xl bg-[var(--card)] border border-[var(--border)] overflow-hidden shadow-xs ${focusMode ? 'max-w-4xl mx-auto' : ''}`}>
+            {/* Breadcrumb + Reader Toolbar */}
             <div className="sticky top-14 z-20 flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-2.5 border-b border-[var(--border)] bg-[var(--card)]/96 backdrop-blur-md">
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-center gap-2 min-w-0 text-xs font-bangla">
                 {!focusMode && (
                   <button
                     type="button"
@@ -859,24 +677,29 @@ export function QuranReader({
                     <PanelLeft className="w-4 h-4" />
                   </button>
                 )}
-                <div className="min-w-0">
-                  <div className="text-sm font-bold text-[var(--foreground)] truncate font-bangla">
-                    {currentSurah.number}. {language === 'bn' ? currentSurah.name_bn : currentSurah.name_en}
-                  </div>
-                  <div className="text-[11px] text-[var(--muted-foreground)] truncate">
-                    {currentSurah.revelation_place} · {currentSurah.verses_count} {t('আয়াত', 'ayah')}
-                  </div>
-                </div>
+                <Link href="/" className="text-[var(--muted-foreground)] hover:text-[var(--primary)] hidden sm:inline">
+                  {t('হোম', 'Home')}
+                </Link>
+                <span className="text-[var(--muted-foreground)]/60 hidden sm:inline">/</span>
+                <span className="font-bold text-[var(--foreground)] truncate">
+                  {t(`সূরা ${currentSurah.name_bn}`, `Surah ${currentSurah.name_en}`)}
+                </span>
               </div>
 
               <div className="flex items-center gap-1 shrink-0">
-                {/* Font Size A- A+ */}
+                <Link
+                  href="/study"
+                  className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)] text-[11px] font-medium text-[var(--foreground)] font-bangla"
+                >
+                  <Bookmark className="w-3 h-3 text-[var(--gold-dark)] dark:text-[var(--gold)]" />
+                  <span>{t('বুকমার্ক', 'Saved')}</span>
+                </Link>
+
                 <div className="hidden sm:flex items-center rounded-lg border border-[var(--border)] bg-[var(--background)] px-0.5 text-xs">
                   <button
                     type="button"
                     onClick={() => setArabicFontSize((s) => Math.max(22, s - 2))}
                     className="px-2 py-1 font-semibold hover:text-[var(--primary)] cursor-pointer"
-                    title="Decrease Arabic font"
                   >
                     A-
                   </button>
@@ -884,13 +707,11 @@ export function QuranReader({
                     type="button"
                     onClick={() => setArabicFontSize((s) => Math.min(52, s + 2))}
                     className="px-2 py-1 font-semibold hover:text-[var(--primary)] cursor-pointer"
-                    title="Increase Arabic font"
                   >
                     A+
                   </button>
                 </div>
 
-                {/* Translation ON/OFF */}
                 {!focusMode && (
                   <button
                     type="button"
@@ -899,22 +720,20 @@ export function QuranReader({
                       setShowBangla(next);
                       setShowEnglish(next);
                     }}
-                    className={`px-2 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer ${
+                    className={`px-2 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer font-bangla ${
                       showBangla || showEnglish
-                        ? 'border-[var(--primary)]/40 bg-[var(--primary-light)] text-[var(--primary)]'
+                        ? 'border-[var(--primary)]/35 bg-[var(--primary-light)] text-[var(--primary)]'
                         : 'border-[var(--border)] text-[var(--muted-foreground)]'
                     }`}
-                    title="Toggle translation"
                   >
                     {t('অনুবাদ', 'Trans')}
                   </button>
                 )}
 
-                {/* Focus Mode (Hifz) */}
                 <button
                   type="button"
                   onClick={() => setFocusMode((prev) => !prev)}
-                  className={`px-2 py-1.5 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                  className={`px-2 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer font-bangla ${
                     focusMode
                       ? 'bg-[#0b3d2e] text-[#c9a86a] border-[#0b3d2e]'
                       : 'border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--muted)]'
@@ -925,66 +744,65 @@ export function QuranReader({
                   <span className="hidden md:inline">{focusMode ? t('বের হন', 'Exit') : t('ফোকাস', 'Focus')}</span>
                 </button>
 
-                {/* Dark Mode toggle */}
                 <button
                   type="button"
                   onClick={toggleDarkMode}
                   className="p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)] text-[var(--foreground)] cursor-pointer"
-                  aria-label="Toggle night reading mode"
+                  aria-label="Toggle night mode"
                 >
-                  {isDark ? <Sun className="w-4 h-4 text-[var(--gold)]" /> : <Moon className="w-4 h-4" />}
+                  {isDark ? <Sun className="w-3.5 h-3.5 text-[var(--gold)]" /> : <Moon className="w-3.5 h-3.5" />}
                 </button>
 
                 {!focusMode && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setShowWordByWord((prev) => !prev)}
-                      className={`hidden sm:flex p-1.5 rounded-lg border transition-colors cursor-pointer ${
-                        showWordByWord
-                          ? 'border-[var(--gold)]/50 bg-[var(--gold-light)] text-[var(--gold-foreground)]'
-                          : 'border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--muted)]'
-                      }`}
-                      title="Toggle inline word list"
-                    >
-                      <Layers className="w-4 h-4" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => (isThisSurahPlaying ? pause() : playAyah(currentSurahNumber, 1))}
-                      className="p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)] text-[var(--primary)] cursor-pointer"
-                      aria-label={isThisSurahPlaying ? 'Pause Surah' : 'Play Surah'}
-                    >
-                      {isThisSurahPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRightTab('view');
-                        setIsRightDrawerOpen(true);
-                      }}
-                      className="xl:hidden p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)] text-[var(--foreground)] cursor-pointer"
-                      aria-label="View settings"
-                    >
-                      <SlidersHorizontal className="w-4 h-4" />
-                    </button>
-                  </>
+                  <button
+                    type="button"
+                    onClick={() => setIsRightDrawerOpen(true)}
+                    className="xl:hidden p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)] text-[var(--primary)] cursor-pointer"
+                    aria-label="Open Tafsir and Alem Ai panel"
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                  </button>
                 )}
               </div>
             </div>
 
-            {/* Bismillah */}
-            {currentSurah.bismillah_pre && (
-              <div className="pt-7 pb-4 text-center border-b border-[var(--border)]/60 select-none">
-                <span className="font-arabic text-3xl sm:text-4xl text-[var(--foreground)] font-normal">
-                  بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
-                </span>
-              </div>
-            )}
+            {/* Ornate Gold Arch Surah Title Banner */}
+            <div className="relative px-4 sm:px-8 pt-8 pb-6 text-center bg-gradient-to-b from-[#faf2e2] to-[var(--card)] dark:from-[#122620] dark:to-[var(--card)] border-b border-[var(--border)] overflow-hidden">
+              <div className="absolute inset-0 bg-islamic-pattern opacity-60 pointer-events-none" />
+              <div className="relative z-10 max-w-md mx-auto rounded-t-[3rem] rounded-b-2xl border border-[var(--gold)]/45 bg-[var(--card)]/70 dark:bg-[#0b3d2e]/40 px-6 pt-5 pb-4 space-y-2">
+                <h1 className="text-2xl sm:text-3xl font-bold text-[var(--primary)] dark:text-[#fdf8ee] font-bangla-serif">
+                  {t(`সূরা ${currentSurah.name_bn}`, `Surah ${currentSurah.name_en}`)}
+                </h1>
+                <p className="text-xs text-[var(--muted-foreground)]">{currentSurah.name_en} · {currentSurah.translation_en}</p>
 
-            {/* Loading State */}
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-[11px] font-bangla">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                    {currentSurah.revelation_place === 'Meccan' ? t('মাক্কী সূরা', 'Makki') : t('মাদানী সূরা', 'Madani')}
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                    {language === 'bn' ? toBanglaDigits(currentSurah.verses_count) : currentSurah.verses_count} {t('আয়াত', 'ayahs')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => (isThisSurahPlaying ? pause() : playAyah(currentSurahNumber, 1))}
+                    className="px-2.5 py-0.5 rounded-full bg-[#0b3d2e] text-[#fdf8ee] hover:bg-[#082d22] inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    {isThisSurahPlaying ? <Pause className="w-3 h-3 text-[#c9a86a]" /> : <Volume2 className="w-3 h-3 text-[#c9a86a]" />}
+                    <span>{isThisSurahPlaying ? t('থামান', 'Pause') : t('শুনুন', 'Listen')}</span>
+                  </button>
+                </div>
+              </div>
+
+              {currentSurah.bismillah_pre && (
+                <div className="relative z-10 pt-5 select-none">
+                  <span className="font-arabic text-3xl sm:text-4xl text-[var(--primary)] dark:text-[#e7cf9a]">
+                    بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Loading / Error / Ayah Stream */}
             {isLoading && (
               <div className="p-8 space-y-6">
                 {Array.from({ length: 4 }).map((_, i) => (
@@ -997,122 +815,119 @@ export function QuranReader({
               </div>
             )}
 
-            {/* Honest Error State (no fake Quran text) */}
             {!isLoading && loadError && (
               <div className="py-16 px-6 text-center space-y-3">
                 <AlertCircle className="w-8 h-8 text-rose-500 mx-auto" />
-                <h2 className="text-base font-semibold text-[var(--foreground)]">
+                <h2 className="text-base font-semibold text-[var(--foreground)] font-bangla">
                   {t('আয়াত লোড করা যায়নি', 'Unable to load Surah')}
                 </h2>
-                <p className="text-xs text-[var(--muted-foreground)] max-w-md mx-auto">
-                  {loadError}
-                </p>
+                <p className="text-xs text-[var(--muted-foreground)] max-w-md mx-auto">{loadError}</p>
                 <button
                   type="button"
-                  onClick={handleRetryLoad}
-                  className="px-4 py-2 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white text-xs font-semibold cursor-pointer"
+                  onClick={() => {
+                    setIsLoading(true);
+                    setLoadError(null);
+                    setReloadToken((n) => n + 1);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-[#0b3d2e] text-white text-xs font-semibold cursor-pointer"
                 >
                   {t('আবার চেষ্টা করুন', 'Retry')}
                 </button>
               </div>
             )}
 
-            {/* Ayah Stream — clean hairline separation */}
             {!isLoading && !loadError && (
               <div className="divide-y divide-[var(--border)]">
                 {ayahs.map((ayah) => (
                   <AyahCard
                     key={`${ayah.surah_number}:${ayah.ayah_number}`}
                     ayah={ayah}
-                    isSelected={selectedAyahNums.includes(ayah.ayah_number)}
-                    onToggleSelect={handleToggleSelectAyah}
+                    isSelected={focusedAyahNum === ayah.ayah_number}
+                    onToggleSelect={(num) => setFocusedAyahNum(num)}
                     focusMode={focusMode}
                     showEnglish={showEnglish}
                     showBangla={showBangla}
-                    showTransliteration={showTransliteration}
-                    showWordByWord={showWordByWord}
+                    showTransliteration={false}
+                    showWordByWord={false}
                     isWordByWordActive={activeWordByWordAyah === ayah.ayah_number}
                     onToggleWordByWord={(num) => setActiveWordByWordAyah((prev) => (prev === num ? null : num))}
                     arabicFontSize={arabicFontSize}
                     onSelectWord={(w) => setSelectedWord(w)}
                     onOpenTafsir={(a) => setSelectedTafsirAyah(a)}
                     onOpenRelated={(a) => setSelectedRelatedAyah({ surah: a.surah_number, ayah: a.ayah_number })}
-                    onAskAlemAi={handleAskAlemAiFromAyah}
+                    onAskAlemAi={(a) => {
+                      setFocusedAyahNum(a.ayah_number);
+                      setIsRightDrawerOpen(true);
+                      setTimeout(() => aiInputRef.current?.focus(), 150);
+                    }}
                   />
                 ))}
               </div>
             )}
           </main>
 
-          {/* RIGHT ASSISTANT PANEL (Desktop xl+ — hidden in Focus Mode) */}
+          {/* RIGHT SPLIT PANEL (Desktop xl+) */}
           {!focusMode && (
-            <aside className="hidden xl:block w-[320px] shrink-0 sticky top-[72px] h-[calc(100vh-140px)]">
-              {rightPanelContent}
+            <aside className="hidden xl:block w-[328px] shrink-0 sticky top-[68px] h-[calc(100vh-146px)]">
+              {rightPanel}
             </aside>
           )}
         </div>
       </div>
 
-      {/* MOBILE LEFT DRAWER (Surah Picker) */}
+      {/* Mobile Left Drawer */}
       {isLeftDrawerOpen && (
         <div
           className="lg:hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex"
           onClick={() => setIsLeftDrawerOpen(false)}
         >
-          <div
-            className="w-[300px] max-w-[85vw] h-full bg-[var(--background)] p-3 flex flex-col shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between pb-2 px-1">
-              <span className="text-xs font-bold text-[var(--foreground)]">{t('১১৪ সূরা', '114 Surahs')}</span>
+          <div className="w-[300px] max-w-[85vw] h-full p-2.5 flex flex-col" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-end pb-1.5">
               <button
                 type="button"
                 onClick={() => setIsLeftDrawerOpen(false)}
-                className="p-1 rounded-lg hover:bg-[var(--muted)] text-[var(--muted-foreground)] cursor-pointer"
+                className="w-8 h-8 rounded-full bg-[var(--card)] text-[var(--foreground)] flex items-center justify-center cursor-pointer"
                 aria-label="Close Surah list"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex-1 min-h-0">{leftSidebarContent}</div>
+            <div className="flex-1 min-h-0">{leftSidebar}</div>
           </div>
         </div>
       )}
 
-      {/* MOBILE/TABLET RIGHT DRAWER (View | Alem Ai | Recite) */}
+      {/* Mobile/Tablet Right Drawer (Tafsir + Words + Alem Ai) */}
       {isRightDrawerOpen && (
         <div
           className="xl:hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex justify-end"
           onClick={() => setIsRightDrawerOpen(false)}
         >
-          <div
-            className="w-[340px] max-w-[92vw] h-full bg-[var(--background)] p-3 flex flex-col shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between pb-2 px-1">
-              <span className="text-xs font-bold text-[var(--foreground)]">Alem Ai & Controls</span>
+          <div className="w-[340px] max-w-[92vw] h-full p-2.5 flex flex-col bg-[var(--background)]" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between pb-1.5 px-1">
+              <span className="text-xs font-bold text-[var(--foreground)] font-bangla">
+                {t('তাফসীর ও Alem Ai', 'Tafsir & Alem Ai')}
+              </span>
               <button
                 type="button"
                 onClick={() => setIsRightDrawerOpen(false)}
-                className="p-1 rounded-lg hover:bg-[var(--muted)] text-[var(--muted-foreground)] cursor-pointer"
+                className="w-7 h-7 rounded-full hover:bg-[var(--muted)] flex items-center justify-center cursor-pointer"
                 aria-label="Close panel"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex-1 min-h-0">{rightPanelContent}</div>
+            <div className="flex-1 min-h-0">{rightPanel}</div>
           </div>
         </div>
       )}
 
-      {/* Word Detail Sheet */}
       <WordDetailSheet
         word={selectedWord}
         onClose={() => setSelectedWord(null)}
         onSelectOccurAyah={(s, a) => handleNavigateToAyah(s, a)}
       />
 
-      {/* Real Tafsir Drawer */}
       <TafsirDrawer
         ayah={selectedTafsirAyah}
         onClose={() => setSelectedTafsirAyah(null)}
@@ -1128,7 +943,6 @@ export function QuranReader({
         }}
       />
 
-      {/* Related Ayahs Drawer */}
       {selectedRelatedAyah && (
         <RelatedAyahsDrawer
           surahNumber={selectedRelatedAyah.surah}
