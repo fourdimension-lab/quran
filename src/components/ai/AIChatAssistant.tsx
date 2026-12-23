@@ -170,11 +170,15 @@ export function AIChatAssistant() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  // Probe server-side /api/ai/study availability once on mount (gracefully handles static GitHub Pages 404)
+  // Probe server-side /api/ai/study availability once on mount (gracefully handles static GitHub Pages 404/405)
   useEffect(() => {
     let active = true;
     const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
-    fetch(`${basePath}/api/ai/study`, { method: 'GET' })
+    fetch(`${basePath}/api/ai/study`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ healthCheck: true })
+    })
       .then(async (res) => {
         if (!active) return;
         if (res.ok) {

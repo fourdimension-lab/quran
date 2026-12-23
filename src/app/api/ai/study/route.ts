@@ -1,23 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { queryAIStudyAssistant, DEFAULT_GEMINI_MODEL, AIConversationTurn } from '@/lib/ai/ai-service';
 
-export async function GET() {
-  const provider = process.env.AI_PROVIDER || 'gemini';
-  const configured =
-    provider === 'openai'
-      ? Boolean(process.env.OPENAI_API_KEY || process.env.AI_API_KEY)
-      : Boolean(process.env.GEMINI_API_KEY || process.env.AI_API_KEY);
-
-  return NextResponse.json({
-    configured,
-    provider,
-    defaultModel: DEFAULT_GEMINI_MODEL
-  });
-}
-
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+
+    // Health check probe via POST (keeps route compatible with static output: 'export' and cacheComponents: true)
+    if (body?.healthCheck === true) {
+      const provider = process.env.AI_PROVIDER || 'gemini';
+      const configured =
+        provider === 'openai'
+          ? Boolean(process.env.OPENAI_API_KEY || process.env.AI_API_KEY)
+          : Boolean(process.env.GEMINI_API_KEY || process.env.AI_API_KEY);
+      return NextResponse.json({
+        configured,
+        provider,
+        defaultModel: DEFAULT_GEMINI_MODEL
+      });
+    }
+
     const { query, surahContext, ayahContext, language, customApiKey, modelName, history } = body;
 
     if (!query || typeof query !== 'string' || !query.trim()) {
