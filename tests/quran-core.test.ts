@@ -7,7 +7,7 @@ import { getRelatedAyahs } from '../src/lib/quran-data/related-ayahs';
 import { QURAN_TOPICS_DATA, getTopicBySlug } from '../src/lib/quran-data/topics';
 import { QURANIC_SIGNS_DATA, getSignBySlug } from '../src/lib/quran-data/miracles';
 import { validateQuranReference, queryAIStudyAssistant } from '../src/lib/ai/ai-service';
-import { reviewVocabItem } from '../src/lib/storage/user-storage';
+import { getGlobalAyahNumber } from '../src/lib/quran-data/reciters';
 
 test('Test 1: All 114 Surahs are present with verified verse counts', () => {
   assert.equal(SURAHS_DATA.length, 114, 'Must have exactly 114 Surahs');
@@ -63,7 +63,7 @@ test('Test 2: Word-by-word segmentation and morphology verification', () => {
 
 test('Test 3: Tafsir exegesis sources and content integrity', () => {
   assert.ok(TAFSIR_SOURCES.length >= 3, 'Must have at least 3 Tafsir sources');
-  
+
   const tafsir1_1 = getTafsirForAyah(1, 1);
   assert.ok(tafsir1_1.length >= 2, 'Must have classical and contemporary Tafsir entries');
 
@@ -74,6 +74,10 @@ test('Test 3: Tafsir exegesis sources and content integrity', () => {
   const ahsanulBayaan = tafsir1_1.find((t) => t.source_id === 'ahsanul-bayaan');
   assert.ok(ahsanulBayaan);
   assert.ok(ahsanulBayaan.text.includes('বিসমিল্লাহ'));
+
+  // Non-curated ayahs must return [] synchronously instead of fabricated scholar commentary
+  const uncurated = getTafsirForAyah(99, 1);
+  assert.equal(uncurated.length, 0);
 });
 
 test('Test 4: Related Ayahs discovery engine', () => {
@@ -138,4 +142,12 @@ test('Test 8: Surah search functionality', () => {
 
   const matchArabic = searchSurahs('الإخلاص');
   assert.ok(matchArabic.some((s) => s.number === 112));
+});
+
+test('Test 9: Global Ayah numbering for audio CDN fallback', () => {
+  assert.equal(getGlobalAyahNumber(1, 1), 1);
+  assert.equal(getGlobalAyahNumber(1, 7), 7);
+  assert.equal(getGlobalAyahNumber(2, 1), 8);
+  assert.equal(getGlobalAyahNumber(3, 1), 294);
+  assert.equal(getGlobalAyahNumber(114, 6), 6236);
 });

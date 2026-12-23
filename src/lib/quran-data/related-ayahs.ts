@@ -130,30 +130,5 @@ export const RELATED_AYAHS_MAP: Record<string, RelatedAyah[]> = {
 
 export function getRelatedAyahs(surah: number, ayah: number): RelatedAyah[] {
   const key = `${surah}:${ayah}`;
-  if (RELATED_AYAHS_MAP[key]) {
-    return RELATED_AYAHS_MAP[key];
-  }
-  // Generic related ayahs fallback based on Surah context
-  return [
-    {
-      surah_number: surah === 1 ? 2 : 1,
-      ayah_number: 1,
-      text_ar: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
-      translation_en: 'In the name of Allah, the Entirely Merciful, the Especially Merciful.',
-      translation_bn: 'পরম করুণাময় অতি দয়ালু আল্লাহর নামে।',
-      relation_type: 'shared_concept',
-      explanation: 'Fundamental Quranic invocation of divine mercy and supreme authority.',
-      shared_key: 'Basmalah'
-    },
-    {
-      surah_number: 112,
-      ayah_number: 1,
-      text_ar: 'قُلْ هُوَ ٱللَّهُ أَحَدٌ',
-      translation_en: 'Say, "He is Allah, [who is] One."',
-      translation_bn: 'বলুন, "তিনিই আল্লাহ, একক ও অদ্বিতীয়।"',
-      relation_type: 'shared_concept',
-      explanation: 'Unified core doctrine of Tawhid running through every surah of the Holy Quran.',
-      shared_key: 'Tawhid'
-    }
-  ];
+  return RELATED_AYAHS_MAP[key] || [];
 }

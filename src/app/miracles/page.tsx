@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Sparkles, Search, BookOpen, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Sparkles, ArrowRight, ShieldCheck } from 'lucide-react';
 import { QURANIC_SIGNS_DATA } from '@/lib/quran-data/miracles';
 
 export default function MiraclesPage() {

@@ -1,4 +1,5 @@
 import { Reciter } from '../../types/quran';
+import { SURAHS_DATA } from './surahs';
 
 export const RECITERS_DATA: Reciter[] = [
   {
@@ -70,6 +71,15 @@ export function getAyahAudioUrl(reciterId: string, surah: number, ayah: number):
   return `${reciter.audio_base_url}/${sStr}${aStr}.mp3`;
 }
 
+export function getGlobalAyahNumber(surah: number, ayah: number): number {
+  let total = 0;
+  for (const s of SURAHS_DATA) {
+    if (s.number >= surah) break;
+    total += s.verses_count;
+  }
+  return total + ayah;
+}
+
 export function getAyahAudioFallbacks(reciterId: string, surah: number, ayah: number): string[] {
   const sStr = surah.toString().padStart(3, '0');
   const aStr = ayah.toString().padStart(3, '0');
@@ -81,7 +91,7 @@ export function getAyahAudioFallbacks(reciterId: string, surah: number, ayah: nu
   // High-speed CDN mirror fallbacks
   if (reciterId === 'mishary-alafasy') {
     list.push(`https://everyayah.com/data/Alafasy_128kbps/${sStr}${aStr}.mp3`);
-    list.push(`https://cdn.islamic.network/quran/audio/128/ar.alafasy/${(surah - 1) * 7 + ayah}.mp3`);
+    list.push(`https://cdn.islamic.network/quran/audio/128/ar.alafasy/${getGlobalAyahNumber(surah, ayah)}.mp3`);
   } else if (reciterId === 'abdulbaset-murattal') {
     list.push(`https://everyayah.com/data/Abdul_Basit_Murattal_192kbps/${sStr}${aStr}.mp3`);
   } else if (reciterId === 'abdur-rahman-as-sudais') {

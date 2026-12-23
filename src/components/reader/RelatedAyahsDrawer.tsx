@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { X, Link2, ArrowRight, Tag, BookOpen } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { X, Link2, ArrowRight } from 'lucide-react';
 import { RelatedAyah } from '@/types/quran';
 import { getRelatedAyahs } from '@/lib/quran-data/related-ayahs';
 
@@ -18,13 +18,12 @@ export function RelatedAyahsDrawer({
   onClose,
   onNavigateToAyah
 }: RelatedAyahsDrawerProps) {
-  const [relatedList, setRelatedList] = useState<RelatedAyah[]>([]);
   const [selectedFilter, setSelectedFilter] = useState<string>('all');
 
-  useEffect(() => {
-    const list = getRelatedAyahs(surahNumber, ayahNumber);
-    setRelatedList(list);
-  }, [surahNumber, ayahNumber]);
+  const relatedList = useMemo(
+    () => getRelatedAyahs(surahNumber, ayahNumber),
+    [surahNumber, ayahNumber]
+  );
 
   // Lock body scroll when drawer is open
   useEffect(() => {
@@ -115,7 +114,13 @@ export function RelatedAyahsDrawer({
 
         {/* Ayahs List */}
         <div className="p-4 overflow-y-auto min-h-0 flex-1 space-y-3 overscroll-contain" style={{ WebkitOverflowScrolling: 'touch' }}>
-          {filteredList.map((rel, idx) => (
+          {filteredList.length === 0 ? (
+            <div className="py-12 text-center text-xs text-[var(--muted-foreground)] space-y-1">
+              <p className="font-semibold text-[var(--foreground)]">No curated cross-references yet</p>
+              <p>Try opening Tafsir or asking Alem Ai for authentic thematic links to {surahNumber}:{ayahNumber}.</p>
+            </div>
+          ) : (
+          filteredList.map((rel, idx) => (
             <div
               key={idx}
               className="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] transition-all space-y-2 group"
@@ -157,7 +162,8 @@ export function RelatedAyahsDrawer({
                 </button>
               </div>
             </div>
-          ))}
+          ))
+          )}
         </div>
       </div>
     </div>

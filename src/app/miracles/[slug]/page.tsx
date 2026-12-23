@@ -2,7 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getSignBySlug, QURANIC_SIGNS_DATA } from '@/lib/quran-data/miracles';
-import { ArrowLeft, BookOpen, ExternalLink, ShieldCheck, Sparkles, ArrowRight } from 'lucide-react';
+import { ArrowLeft, BookOpen, ShieldCheck, ArrowRight } from 'lucide-react';
 
 interface MiracleDetailPageProps {
   params: Promise<{

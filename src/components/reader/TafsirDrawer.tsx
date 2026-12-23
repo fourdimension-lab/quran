@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   X, 
   BookOpen, 
@@ -15,8 +15,8 @@ import {
   ExternalLink,
   ChevronRight
 } from 'lucide-react';
-import { Ayah, TafsirEntry, RelatedAyah } from '@/types/quran';
-import { getTafsirForAyah, TAFSIR_SOURCES } from '@/lib/quran-data/tafsir';
+import { Ayah, RelatedAyah, TafsirEntry } from '@/types/quran';
+import { getTafsirForAyah, fetchTafsirForAyah, TAFSIR_SOURCES } from '@/lib/quran-data/tafsir';
 import { getRelatedAyahs } from '@/lib/quran-data/related-ayahs';
 import { getSurahByNumber } from '@/lib/quran-data/surahs';
 import { isAyahBookmarked, saveBookmark, saveNote, getStoredNotes } from '@/lib/storage/user-storage';
@@ -29,17 +29,24 @@ interface TafsirDrawerProps {
   onNavigateToAyah?: (surah: number, ayah: number) => void;
 }
 
-export function TafsirDrawer({ ayah, onClose, onOpenRelated, onNavigateToAyah }: TafsirDrawerProps) {
-  const [activeAyah, setActiveAyah] = useState<Ayah | null>(ayah);
+export function TafsirDrawer({ ayah, onClose, onNavigateToAyah }: TafsirDrawerProps) {
+  const [overrideAyah, setOverrideAyah] = useState<Ayah | null>(null);
+  const [prevPropAyah, setPrevPropAyah] = useState<Ayah | null>(ayah);
+  if (ayah !== prevPropAyah) {
+    setPrevPropAyah(ayah);
+    setOverrideAyah(null);
+  }
+  const activeAyah = overrideAyah ?? ayah;
+
   const [activeTab, setActiveTab] = useState<'all' | 'tafsir' | 'related' | 'notes'>('all');
-  const [selectedSourceId, setSelectedSourceId] = useState('ibn-kathir');
-  const [tafsirs, setTafsirs] = useState<TafsirEntry[]>([]);
-  const [relatedAyahs, setRelatedAyahs] = useState<RelatedAyah[]>([]);
+  const [selectedSourceId, setSelectedSourceId] = useState('ahsanul-bayaan');
   const [selectedRelationFilter, setSelectedRelationFilter] = useState<string>('all');
-  
+  const [loadedTafsirs, setLoadedTafsirs] = useState<{ key: string; items: TafsirEntry[] }>({ key: '', items: [] });
+  const [isLoadingTafsir, setIsLoadingTafsir] = useState(false);
+
   const [bookmarked, setBookmarked] = useState(false);
   const [copied, setCopied] = useState(false);
-  
+
   // Note taking state
   const [isAddingNote, setIsAddingNote] = useState(false);
   const [noteTitle, setNoteTitle] = useState('');
@@ -47,6 +54,43 @@ export function TafsirDrawer({ ayah, onClose, onOpenRelated, onNavigateToAyah }:
   const [noteSaved, setNoteSaved] = useState(false);
 
   const { playAyah } = useAudioPlayer();
+
+  const ayahKey = activeAyah ? `${activeAyah.surah_number}:${activeAyah.ayah_number}` : '';
+  const tafsirs = useMemo(() => {
+    if (!activeAyah) return [];
+    if (loadedTafsirs.key === ayahKey) return loadedTafsirs.items;
+    return getTafsirForAyah(activeAyah.surah_number, activeAyah.ayah_number);
+  }, [activeAyah, loadedTafsirs, ayahKey]);
+
+  const relatedAyahs = useMemo(
+    () => (activeAyah ? getRelatedAyahs(activeAyah.surah_number, activeAyah.ayah_number) : []),
+    [activeAyah]
+  );
+
+  // Fetch authentic Tafsir commentary from Quran.com API v4 (cached)
+  useEffect(() => {
+    if (!activeAyah) return;
+    let cancelled = false;
+    const s = activeAyah.surah_number;
+    const a = activeAyah.ayah_number;
+    const key = `${s}:${a}`;
+    const timer = window.setTimeout(() => setIsLoadingTafsir(true), 0);
+
+    fetchTafsirForAyah(s, a)
+      .then((items) => {
+        if (!cancelled) {
+          setLoadedTafsirs({ key, items });
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingTafsir(false);
+      });
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [activeAyah]);
 
   // Prevent background body scroll when drawer is open
   useEffect(() => {
@@ -60,22 +104,13 @@ export function TafsirDrawer({ ayah, onClose, onOpenRelated, onNavigateToAyah }:
   }, [activeAyah]);
 
   useEffect(() => {
-    setActiveAyah(ayah);
-  }, [ayah]);
-
-  useEffect(() => {
-    if (activeAyah) {
-      const list = getTafsirForAyah(activeAyah.surah_number, activeAyah.ayah_number);
-      setTafsirs(list);
-      
-      const related = getRelatedAyahs(activeAyah.surah_number, activeAyah.ayah_number);
-      setRelatedAyahs(related);
-
+    if (!activeAyah) return;
+    const timer = window.setTimeout(() => {
       setBookmarked(isAyahBookmarked(activeAyah.surah_number, activeAyah.ayah_number));
-      
-      // Check existing note
       const allNotes = getStoredNotes();
-      const existing = allNotes.find((n) => n.surah_number === activeAyah.surah_number && n.ayah_number === activeAyah.ayah_number);
+      const existing = allNotes.find(
+        (n) => n.surah_number === activeAyah.surah_number && n.ayah_number === activeAyah.ayah_number
+      );
       if (existing) {
         setNoteTitle(existing.title);
         setNoteContent(existing.content);
@@ -83,7 +118,8 @@ export function TafsirDrawer({ ayah, onClose, onOpenRelated, onNavigateToAyah }:
         setNoteTitle(`Reflection on ${activeAyah.surah_number}:${activeAyah.ayah_number}`);
         setNoteContent('');
       }
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [activeAyah]);
 
   if (!activeAyah) return null;
@@ -144,7 +180,7 @@ export function TafsirDrawer({ ayah, onClose, onOpenRelated, onNavigateToAyah }:
   };
 
   const handleSelectRelatedAyah = (rel: RelatedAyah) => {
-    setActiveAyah({
+    setOverrideAyah({
       surah_number: rel.surah_number,
       ayah_number: rel.ayah_number,
       text_ar: rel.text_ar,
@@ -426,9 +462,13 @@ export function TafsirDrawer({ ayah, onClose, onOpenRelated, onNavigateToAyah }:
                     </div>
                   )}
                 </>
+              ) : isLoadingTafsir ? (
+                <div className="py-10 text-center text-xs text-[var(--muted-foreground)]">
+                  Loading authentic Tafsir commentary...
+                </div>
               ) : (
                 <div className="py-8 text-center text-xs text-[var(--muted-foreground)]">
-                  Commentary for this selection is being synchronized from canonical repositories.
+                  No cached Tafsir found for {activeAyah.surah_number}:{activeAyah.ayah_number}. Please check your internet connection and retry.
                 </div>
               )}
             </div>

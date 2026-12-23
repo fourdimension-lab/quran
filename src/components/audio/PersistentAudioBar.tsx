@@ -1,19 +1,19 @@
 'use client';
 
 import React, { useState } from 'react';
-import { 
-  Play, 
-  Pause, 
-  SkipBack, 
-  SkipForward, 
-  Repeat, 
-  Volume2, 
-  ChevronUp, 
-  ChevronDown, 
+import {
+  Play,
+  Pause,
+  SkipBack,
+  SkipForward,
+  Repeat,
+  Volume2,
+  ChevronUp,
   X,
   Gauge,
   BookOpen,
-  Sparkles
+  Loader2,
+  AlertCircle
 } from 'lucide-react';
 import { useAudioPlayer } from '@/lib/audio/audio-player-context';
 import { RECITERS_DATA } from '@/lib/quran-data/reciters';
@@ -22,6 +22,8 @@ import { getSurahByNumber } from '@/lib/quran-data/surahs';
 export function PersistentAudioBar() {
   const {
     isPlaying,
+    isBuffering,
+    audioError,
     currentSurah,
     currentAyah,
     reciterId,
@@ -39,7 +41,6 @@ export function PersistentAudioBar() {
     setRepeat
   } = useAudioPlayer();
 
-  const [isExpanded, setIsExpanded] = useState(false);
   const [showReciterList, setShowReciterList] = useState(false);
   const [showAyahJumper, setShowAyahJumper] = useState(false);
   const [jumpInput, setJumpInput] = useState('');
@@ -48,7 +49,7 @@ export function PersistentAudioBar() {
   const activeReciter = RECITERS_DATA.find((r) => r.id === reciterId) || RECITERS_DATA[0];
 
   const formatTime = (sec: number) => {
-    if (isNaN(sec)) return '0:00';
+    if (!Number.isFinite(sec) || sec < 0) return '0:00';
     const mins = Math.floor(sec / 60);
     const secs = Math.floor(sec % 60);
     return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
@@ -68,41 +69,30 @@ export function PersistentAudioBar() {
   };
 
   return (
-    <div className="fixed bottom-14 lg:bottom-0 left-0 right-0 z-35 bg-[var(--card)] border-t border-[var(--border)] shadow-xl transition-all">
-      {/* Ayah Jumper Popover */}
+    <div className="fixed bottom-14 lg:bottom-0 left-0 right-0 z-35 bg-[var(--card)]/96 backdrop-blur-md border-t border-[var(--border)] transition-colors">
+      {/* Compact Ayah Jumper Popover */}
       {showAyahJumper && (
-        <div className="absolute left-4 sm:left-8 bottom-full mb-3 w-80 sm:w-96 p-4 rounded-3xl bg-[var(--card)] border border-[var(--border)] shadow-2xl space-y-3 z-50 animate-in slide-in-from-bottom-2 duration-150">
-          <div className="flex items-center justify-between pb-1">
-            <div className="flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-              <span className="text-xs font-bold text-[var(--foreground)] uppercase tracking-wider">
-                Instant Ayah Jumper
-              </span>
-            </div>
-            <button 
+        <div className="absolute left-3 sm:left-6 bottom-full mb-2 w-72 sm:w-80 p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-xl space-y-3 z-50">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-[var(--foreground)]">
+              Jump to Ayah ({surahMeta?.name_en})
+            </span>
+            <button
               onClick={() => setShowAyahJumper(false)}
               className="p-1 rounded-lg hover:bg-[var(--muted)] text-[var(--muted-foreground)] cursor-pointer"
+              aria-label="Close jumper"
             >
-              <X className="w-4 h-4" />
+              <X className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          {/* The Amber Card from Screenshot */}
-          <div className="bg-amber-400 text-slate-950 p-3 rounded-2xl flex items-center gap-3 shadow-md">
-            <div className="w-9 h-9 rounded-xl bg-slate-950 text-amber-400 flex items-center justify-center shrink-0">
-              <BookOpen className="w-4 h-4 text-amber-400" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-[10px] font-black uppercase tracking-wider text-slate-950">
-                VERSE {currentSurah}:{currentAyah}
-              </div>
-              <div className="text-xs font-bold text-slate-900 truncate">
-                Surah {surahMeta?.name_en} ({surahMeta?.name_ar})
-              </div>
-            </div>
+          <div className="p-2.5 rounded-xl bg-[var(--primary-light)] text-[var(--primary)] flex items-center gap-2.5 text-xs font-semibold">
+            <BookOpen className="w-4 h-4 shrink-0" />
+            <span className="truncate">
+              {currentSurah}:{currentAyah} — {surahMeta?.name_en} ({surahMeta?.name_ar})
+            </span>
           </div>
 
-          {/* Numeric Input */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -122,19 +112,18 @@ export function PersistentAudioBar() {
               max={surahMeta?.verses_count || 1}
               value={jumpInput}
               onChange={(e) => setJumpInput(e.target.value)}
-              placeholder={`Verse 1 - ${surahMeta?.verses_count || 7}...`}
-              className="flex-1 px-3 py-1.5 text-xs rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] outline-none focus:border-amber-500 font-medium"
+              placeholder={`1 – ${surahMeta?.verses_count || 7}`}
+              className="flex-1 px-3 py-1.5 text-xs rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] outline-none focus:border-[var(--primary)]"
             />
             <button
               type="submit"
-              className="px-3.5 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs hover:bg-amber-600 cursor-pointer"
+              className="px-3.5 py-1.5 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-semibold text-xs cursor-pointer"
             >
-              Jump
+              Go
             </button>
           </form>
 
-          {/* Quick Ayah Selector Grid */}
-          <div className="max-h-36 overflow-y-auto grid grid-cols-6 sm:grid-cols-8 gap-1.5 p-1 bg-[var(--muted)]/50 rounded-xl">
+          <div className="max-h-36 overflow-y-auto grid grid-cols-6 gap-1.5">
             {Array.from({ length: surahMeta?.verses_count || 7 }, (_, i) => i + 1).map((vNum) => (
               <button
                 key={vNum}
@@ -142,10 +131,10 @@ export function PersistentAudioBar() {
                   playAyah(currentSurah, vNum);
                   setShowAyahJumper(false);
                 }}
-                className={`h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`h-7 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                   currentAyah === vNum
-                    ? 'bg-amber-400 text-slate-950 font-black'
-                    : 'bg-[var(--card)] hover:bg-amber-100 dark:hover:bg-amber-950/40 text-[var(--foreground)]'
+                    ? 'bg-[var(--primary)] text-white'
+                    : 'bg-[var(--muted)] hover:bg-[var(--primary-light)] text-[var(--foreground)]'
                 }`}
               >
                 {vNum}
@@ -155,148 +144,148 @@ export function PersistentAudioBar() {
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto px-4 py-2 flex flex-col gap-1">
-        
-        {/* Progress Slider */}
-        <div className="flex items-center gap-2 text-[10px] text-[var(--muted-foreground)]">
-          <span>{formatTime(currentTime)}</span>
+      {/* Subtle audio error notice */}
+      {audioError && (
+        <div className="px-4 py-1 bg-rose-50 dark:bg-rose-950/60 border-b border-rose-200 dark:border-rose-900 text-[11px] text-rose-700 dark:text-rose-200 flex items-center justify-center gap-1.5">
+          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+          <span>{audioError}</span>
+        </div>
+      )}
+
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-5 py-1.5 flex items-center gap-3">
+        {/* Verse badge */}
+        <button
+          onClick={() => setShowAyahJumper((prev) => !prev)}
+          className="px-2.5 h-8 rounded-xl bg-[var(--primary-light)] hover:bg-[var(--primary)] hover:text-white text-[var(--primary)] flex items-center justify-center font-semibold text-xs shrink-0 transition-colors cursor-pointer"
+          title="Jump to any Ayah in this Surah"
+        >
+          {currentSurah}:{currentAyah}
+        </button>
+
+        {/* Surah + Qari */}
+        <div className="min-w-0 hidden sm:block sm:w-44">
+          <div className="text-xs font-semibold text-[var(--foreground)] truncate">
+            {surahMeta?.name_en}
+          </div>
+          <div className="text-[11px] text-[var(--muted-foreground)] truncate">
+            {activeReciter.name}
+          </div>
+        </div>
+
+        {/* Playback controls */}
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            onClick={previousAyah}
+            className="p-1.5 rounded-lg hover:bg-[var(--muted)] text-[var(--foreground)] transition-colors cursor-pointer"
+            title="Previous Ayah"
+            aria-label="Previous Ayah"
+          >
+            <SkipBack className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            onClick={togglePlay}
+            className="w-8 h-8 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white flex items-center justify-center transition-colors cursor-pointer"
+            title={isPlaying ? 'Pause' : 'Play'}
+            aria-label={isPlaying ? 'Pause' : 'Play'}
+          >
+            {isBuffering ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : isPlaying ? (
+              <Pause className="w-3.5 h-3.5" />
+            ) : (
+              <Play className="w-3.5 h-3.5 translate-x-[1px]" />
+            )}
+          </button>
+
+          <button
+            onClick={nextAyah}
+            className="p-1.5 rounded-lg hover:bg-[var(--muted)] text-[var(--foreground)] transition-colors cursor-pointer"
+            title="Next Ayah"
+            aria-label="Next Ayah"
+          >
+            <SkipForward className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {/* Timeline */}
+        <div className="flex-1 flex items-center gap-2 text-[10px] font-mono text-[var(--muted-foreground)] min-w-0">
+          <span className="hidden xs:inline">{formatTime(currentTime)}</span>
           <input
             type="range"
             min={0}
             max={duration || 100}
             value={currentTime}
             onChange={(e) => seek(Number(e.target.value))}
-            className="w-full h-1 bg-[var(--muted)] rounded-lg appearance-none cursor-pointer accent-[var(--primary)]"
+            aria-label="Seek audio"
+            className="w-full h-1 bg-[var(--border)] rounded-lg appearance-none cursor-pointer accent-[var(--primary)]"
           />
-          <span>{formatTime(duration)}</span>
+          <span className="hidden xs:inline">{formatTime(duration)}</span>
         </div>
 
-        {/* Main Controls Row */}
-        <div className="flex items-center justify-between gap-2">
-          
-          {/* Verse Info & Reciter */}
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              onClick={() => setShowAyahJumper(!showAyahJumper)}
-              className="w-9 h-9 rounded-xl bg-[var(--primary-light)] hover:bg-amber-100 dark:hover:bg-amber-950/50 text-[var(--primary)] hover:text-amber-600 flex items-center justify-center font-bold text-xs shrink-0 border border-transparent hover:border-amber-400 transition-all cursor-pointer group"
-              title="Click to jump to any Ayah in this Surah"
-            >
-              <span className="group-hover:scale-105 transition-transform">{currentSurah}:{currentAyah}</span>
-            </button>
-            <div className="min-w-0">
-              <div className="text-xs font-semibold text-[var(--foreground)] truncate flex items-center gap-1.5">
-                <span>{surahMeta?.name_en} ({surahMeta?.name_bn})</span>
-                <button
-                  onClick={() => setShowAyahJumper(!showAyahJumper)}
-                  className="text-[10px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
-                >
-                  Jump Ayah
-                </button>
-              </div>
-              <div className="text-[11px] text-[var(--muted-foreground)] truncate flex items-center gap-1">
-                <span>{activeReciter.name}</span>
-                <span className="text-[9px] px-1 rounded bg-[var(--muted)]">{activeReciter.style}</span>
-              </div>
-            </div>
-          </div>
+        {/* Speed, Repeat, Reciter */}
+        <div className="flex items-center gap-1 text-xs shrink-0">
+          <button
+            onClick={handleSpeedCycle}
+            className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)] font-mono text-[11px] text-[var(--foreground)] cursor-pointer"
+            title="Playback speed"
+          >
+            <Gauge className="w-3 h-3 text-[var(--primary)]" />
+            <span>{playbackRate}x</span>
+          </button>
 
-          {/* Central Playback Controls */}
-          <div className="flex items-center gap-1 sm:gap-2">
+          <button
+            onClick={handleRepeatCycle}
+            className={`px-2 py-1 rounded-lg border transition-colors flex items-center gap-1 cursor-pointer ${
+              repeatMode !== 'none'
+                ? 'bg-[var(--primary-light)] text-[var(--primary)] border-[var(--primary)]/40'
+                : 'border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--muted)]'
+            }`}
+            title={`Repeat: ${repeatMode}`}
+          >
+            <Repeat className="w-3.5 h-3.5" />
+            {repeatMode === 'single' && <span className="text-[9px] font-bold">1</span>}
+            {repeatMode === 'surah' && <span className="text-[9px] font-bold">All</span>}
+          </button>
+
+          <div className="relative">
             <button
-              onClick={previousAyah}
-              className="p-1.5 rounded-lg hover:bg-[var(--muted)] text-[var(--foreground)] transition-colors"
-              title="Previous Ayah"
+              onClick={() => setShowReciterList((prev) => !prev)}
+              className="hidden md:flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)] text-[11px] text-[var(--foreground)] cursor-pointer"
             >
-              <SkipBack className="w-4 h-4" />
+              <Volume2 className="w-3 h-3 text-[var(--primary)]" />
+              <span className="truncate max-w-[90px]">{activeReciter.name.split(' ')[0]}</span>
+              <ChevronUp className="w-3 h-3 opacity-60" />
             </button>
 
-            <button
-              onClick={togglePlay}
-              className="p-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white shadow-md transition-transform active:scale-95"
-              title={isPlaying ? 'Pause' : 'Play'}
-            >
-              {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 translate-x-0.5" />}
-            </button>
-
-            <button
-              onClick={nextAyah}
-              className="p-1.5 rounded-lg hover:bg-[var(--muted)] text-[var(--foreground)] transition-colors"
-              title="Next Ayah"
-            >
-              <SkipForward className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Secondary Controls: Repeat, Speed, Reciter Picker */}
-          <div className="flex items-center gap-1.5 text-xs">
-            {/* Speed Toggle */}
-            <button
-              onClick={handleSpeedCycle}
-              className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--muted)] font-mono text-[11px]"
-              title="Playback Speed"
-            >
-              <Gauge className="w-3 h-3 text-[var(--primary)]" />
-              <span>{playbackRate}x</span>
-            </button>
-
-            {/* Repeat Mode */}
-            <button
-              onClick={handleRepeatCycle}
-              className={`p-1.5 rounded-md border border-[var(--border)] transition-colors flex items-center gap-1 ${
-                repeatMode !== 'none' ? 'bg-[var(--primary-light)] text-[var(--primary)] border-[var(--primary)]' : 'hover:bg-[var(--muted)]'
-              }`}
-              title={
-                repeatMode === 'single'
-                  ? 'একক আয়াত পুনরাবৃত্তি (Repeat Ayah)'
-                  : repeatMode === 'surah'
-                  ? 'সম্পূর্ণ সূরা পুনরাবৃত্তি (Repeat Surah)'
-                  : 'ধারাবাহিক তিলাওয়াত (Continuous Surah Play)'
-              }
-            >
-              <Repeat className="w-3.5 h-3.5" />
-              {repeatMode === 'single' && <span className="text-[9px] font-black leading-none">1</span>}
-              {repeatMode === 'surah' && <span className="text-[9px] font-black leading-none">All</span>}
-            </button>
-
-            {/* Reciter Selector Dropdown */}
-            <div className="relative">
-              <button
-                onClick={() => setShowReciterList(!showReciterList)}
-                className="hidden md:flex items-center gap-1 px-2 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--muted)] text-[11px]"
-              >
-                <Volume2 className="w-3 h-3 text-[var(--gold)]" />
-                <span className="truncate max-w-[100px]">{activeReciter.name.split(' ')[0]}</span>
-                <ChevronUp className="w-3 h-3 opacity-60" />
-              </button>
-
-              {showReciterList && (
-                <div className="absolute right-0 bottom-full mb-2 w-64 p-2 bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-xl space-y-1">
-                  <div className="text-[11px] font-semibold text-[var(--muted-foreground)] px-2 py-1">
-                    Select Qari (Reciter)
-                  </div>
-                  {RECITERS_DATA.map((r) => (
-                    <button
-                      key={r.id}
-                      onClick={() => {
-                        setReciter(r.id);
-                        setShowReciterList(false);
-                      }}
-                      className={`w-full text-left px-2 py-1.5 rounded-lg text-xs flex items-center justify-between ${
-                        r.id === reciterId ? 'bg-[var(--primary-light)] text-[var(--primary)] font-semibold' : 'hover:bg-[var(--muted)]'
-                      }`}
-                    >
-                      <div>
-                        <div>{r.name}</div>
-                        <div className="text-[10px] text-[var(--muted-foreground)]">{r.style} • {r.bitrate}</div>
-                      </div>
-                      <span className="font-arabic text-sm">{r.name_ar}</span>
-                    </button>
-                  ))}
+            {showReciterList && (
+              <div className="absolute right-0 bottom-full mb-2 w-64 p-1.5 bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-xl space-y-0.5 z-50">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)] px-2.5 py-1">
+                  Select Reciter
                 </div>
-              )}
-            </div>
+                {RECITERS_DATA.map((r) => (
+                  <button
+                    key={r.id}
+                    onClick={() => {
+                      setReciter(r.id);
+                      setShowReciterList(false);
+                    }}
+                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between cursor-pointer ${
+                      r.id === reciterId
+                        ? 'bg-[var(--primary-light)] text-[var(--primary)] font-semibold'
+                        : 'hover:bg-[var(--muted)] text-[var(--foreground)]'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate">{r.name}</div>
+                      <div className="text-[10px] text-[var(--muted-foreground)]">{r.bitrate}</div>
+                    </div>
+                    <span className="font-arabic text-sm shrink-0">{r.name_ar}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-
         </div>
       </div>
     </div>

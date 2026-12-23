@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { FlashcardViewer } from '@/components/learning/FlashcardViewer';
-import { GraduationCap, Sparkles, BookOpen, Layers, Award } from 'lucide-react';
+import { GraduationCap } from 'lucide-react';
 
 export default function LearnPage() {
   return (

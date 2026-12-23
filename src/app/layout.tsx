@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import React, { Suspense } from 'react';
+import { Inter, Amiri, Hind_Siliguri } from 'next/font/google';
 import './globals.css';
 import { Navbar } from '@/components/layout/Navbar';
 import { MobileNav } from '@/components/layout/MobileNav';
@@ -8,20 +9,50 @@ import { AudioPlayerProvider } from '@/lib/audio/audio-player-context';
 import { LanguageProvider } from '@/lib/language/language-context';
 import { PersistentAudioBar } from '@/components/audio/PersistentAudioBar';
 
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-inter',
+  display: 'swap',
+});
+
+const amiri = Amiri({
+  subsets: ['arabic', 'latin'],
+  weight: ['400', '700'],
+  variable: '--font-amiri',
+  display: 'swap',
+});
+
+const hindSiliguri = Hind_Siliguri({
+  subsets: ['bengali', 'latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-hind-siliguri',
+  display: 'swap',
+});
+
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
 };
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://quran.sakib.bond'),
-  title: 'Al-Quran — Intelligent, Interactive Quran Platform',
-  description: 'Read, explore, study, and listen to the Holy Quran with clickable word-by-word meanings, classical Tafsir, related Ayah discovery, and AI study assistant.',
-  keywords: ['Quran', 'Al-Quran', 'Tafsir', 'Quran Bangla', 'Quran English', 'Word by word Quran', 'Quran Audio', 'Islamic Study'],
+  title: 'Al-Quran — Calm, Interactive Quran Reader with Alem Ai',
+  description: 'Read, explore, study, and listen to the Holy Quran with verified Uthmani text, bilingual word-by-word meanings, authentic Tafsir, Azan collection, and Alem Ai.',
+  keywords: ['Quran', 'Al-Quran', 'Alem Ai', 'Tafsir', 'Quran Bangla', 'Quran English', 'Word by word Quran', 'Quran Audio', 'Islamic Study'],
   authors: [{ name: 'Al-Quran Platform Team' }],
   manifest: '/manifest.json',
+  openGraph: {
+    title: 'Al-Quran — Calm, Interactive Quran Reader with Alem Ai',
+    description: 'Read, explore, study, and listen to the Holy Quran with verified Uthmani text, bilingual word-by-word meanings, authentic Tafsir, Azan collection, and Alem Ai.',
+    type: 'website',
+    siteName: 'Al-Quran Platform',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Al-Quran — Interactive Quran Reader with Alem Ai',
+    description: 'Read, explore, study, and listen to the Holy Quran with word-by-word meanings, authentic Tafsir, and Alem Ai.',
+  },
   icons: {
     icon: [
       { url: '/icon.svg', type: 'image/svg+xml' },
@@ -45,7 +76,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="h-full antialiased scroll-smooth overflow-x-hidden">
+    <html
+      lang="bn"
+      className={`h-full antialiased scroll-smooth ${inter.variable} ${amiri.variable} ${hindSiliguri.variable}`}
+    >
       <head>
         <script
           async
@@ -53,14 +87,20 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
       </head>
-      <body className="min-h-full flex flex-col bg-[var(--background)] text-[var(--foreground)] transition-colors overflow-x-hidden w-full max-w-full relative">
+      <body className="min-h-full flex flex-col bg-[var(--background)] text-[var(--foreground)] transition-colors overflow-x-clip w-full max-w-full relative">
         <LanguageProvider>
           <AudioPlayerProvider>
-            <Suspense fallback={<div className="h-16 border-b border-[var(--border)] bg-[var(--background)]" />}>
+            <Suspense fallback={<div className="h-14 border-b border-[var(--border)] bg-[var(--card)]" />}>
               <Navbar />
             </Suspense>
             <div className="flex-1">
-              <Suspense fallback={<div className="min-h-[50vh] flex items-center justify-center p-8"><div className="w-8 h-8 border-3 border-[var(--primary)] border-t-transparent rounded-full animate-spin" /></div>}>
+              <Suspense
+                fallback={
+                  <div className="min-h-[50vh] flex items-center justify-center p-8">
+                    <div className="w-7 h-7 border-2 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
+                  </div>
+                }
+              >
                 {children}
               </Suspense>
             </div>

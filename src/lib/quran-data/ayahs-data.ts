@@ -1,4 +1,4 @@
-import { Ayah, QuranWord } from '../../types/quran';
+import { Ayah } from '../../types/quran';
 
 // Pre-loaded verified canonical Ayahs with full word-by-word segmentation & morphology
 export const PRELOADED_AYAHS: Record<number, Ayah[]> = {

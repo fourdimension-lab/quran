@@ -17,12 +17,28 @@ export function GlobalSearchModal({ isOpen, onClose, language }: GlobalSearchMod
   const [results, setResults] = useState<{ surahs: Surah[]; ayahs: Ayah[] }>({ surahs: [], ayahs: [] });
   const [isSearching, setIsSearching] = useState(false);
 
+  const handleClose = () => {
+    setQuery('');
+    setResults({ surahs: [], ayahs: [] });
+    onClose();
+  };
+
   useEffect(() => {
-    if (!isOpen) {
-      setQuery('');
-      setResults({ surahs: [], ayahs: [] });
-      return;
-    }
+    if (!isOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setQuery('');
+        setResults({ surahs: [], ayahs: [] });
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
+    if (!isOpen) return;
 
     const timer = setTimeout(async () => {
       if (query.trim()) {
@@ -46,7 +62,10 @@ export function GlobalSearchModal({ isOpen, onClose, language }: GlobalSearchMod
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
+      onClick={handleClose}
+    >
       <div 
         className="w-full max-w-2xl bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
@@ -71,8 +90,8 @@ export function GlobalSearchModal({ isOpen, onClose, language }: GlobalSearchMod
             </button>
           )}
           <button 
-            onClick={onClose}
-            className="px-2 py-1 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--muted)] text-[var(--muted-foreground)]"
+            onClick={handleClose}
+            className="px-2 py-1 text-xs font-medium rounded-md border border-[var(--border)] bg-[var(--muted)] text-[var(--muted-foreground)] cursor-pointer"
           >
             ESC
           </button>
@@ -97,7 +116,7 @@ export function GlobalSearchModal({ isOpen, onClose, language }: GlobalSearchMod
 
           {!isSearching && query && results.surahs.length === 0 && results.ayahs.length === 0 && (
             <div className="py-8 text-center text-sm text-[var(--muted-foreground)]">
-              No exact matches found for &quot;{query}&quot;. Try exploring by Topic or asking the AI Study Assistant.
+              No exact matches found for &quot;{query}&quot;. Try exploring by Topic or asking Alem Ai.
             </div>
           )}
 

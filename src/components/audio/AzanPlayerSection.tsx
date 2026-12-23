@@ -1,26 +1,21 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { 
-  Play, 
-  Pause, 
-  Volume2, 
-  VolumeX, 
-  RotateCcw, 
-  Compass, 
-  Sparkles, 
-  Headphones, 
-  Radio, 
-  Award, 
-  Music,
-  CheckCircle,
+import {
+  Play,
+  Pause,
+  Volume2,
+  VolumeX,
+  RotateCcw,
+  Sparkles,
+  Radio,
   Clock,
   BookOpen,
   ChevronDown,
   ChevronUp
 } from 'lucide-react';
 import { useLanguage } from '@/lib/language/language-context';
-import { useAudioPlayer } from '@/lib/audio/audio-player-context';
+import { useAudioPlayer, STOP_AZAN_EVENT } from '@/lib/audio/audio-player-context';
 
 export interface AzanTrack {
   id: string;
@@ -168,11 +163,13 @@ export function AzanPlayerSection() {
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
+  const initialAudioUrlRef = useRef(activeTrack.audioUrl);
+
   useEffect(() => {
     audioRef.current = new Audio();
     const audio = audioRef.current;
 
-    audio.src = activeTrack.audioUrl;
+    audio.src = initialAudioUrlRef.current;
 
     audio.onplay = () => setIsPlaying(true);
     audio.onpause = () => setIsPlaying(false);
@@ -183,7 +180,14 @@ export function AzanPlayerSection() {
       setCurrentTime(0);
     };
 
+    const handleStopAzan = () => {
+      audio.pause();
+      setIsPlaying(false);
+    };
+    window.addEventListener(STOP_AZAN_EVENT, handleStopAzan);
+
     return () => {
+      window.removeEventListener(STOP_AZAN_EVENT, handleStopAzan);
       audio.pause();
       audio.src = '';
     };
@@ -255,8 +259,6 @@ export function AzanPlayerSection() {
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
-  const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
-
   return (
     <section id="azan" className="scroll-mt-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 w-full max-w-full overflow-hidden">
       
@@ -264,7 +266,7 @@ export function AzanPlayerSection() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[var(--border)] pb-4">
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-xs font-bold uppercase tracking-wider mb-2">
-            <Radio className="w-3.5 h-3.5 animate-pulse text-amber-600" />
+            <Radio className="w-3.5 h-3.5 text-amber-600" />
             <span>{t('ঐতিহ্যবাহী আযান সমগ্র', 'World-Renowned Azan Collection')}</span>
           </div>
           <h2 className="text-xl sm:text-2xl font-black text-[var(--foreground)] tracking-tight">
@@ -374,12 +376,11 @@ export function AzanPlayerSection() {
           <div className="flex items-center gap-3 sm:gap-4 min-w-0">
             <div className="relative shrink-0">
               <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-tr from-amber-500 via-amber-600 to-emerald-600 text-white flex items-center justify-center font-bold shadow-lg shrink-0">
-                <Radio className={`w-7 h-7 sm:w-10 sm:h-10 ${isPlaying ? 'animate-bounce text-amber-200' : 'text-white'}`} />
+                <Radio className="w-7 h-7 sm:w-10 sm:h-10 text-white" />
               </div>
               {isPlaying && (
-                <span className="absolute -top-1 -right-1 flex h-4 w-4">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-4 w-4 bg-emerald-500 border-2 border-white dark:border-[#0c1813]"></span>
+                <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5">
+                  <span className="inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500 border-2 border-white dark:border-[#0c1813]"></span>
                 </span>
               )}
             </div>

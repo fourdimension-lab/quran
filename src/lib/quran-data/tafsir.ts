@@ -2,6 +2,13 @@ import { TafsirSource, TafsirEntry } from '../../types/quran';
 
 export const TAFSIR_SOURCES: TafsirSource[] = [
   {
+    id: 'ahsanul-bayaan',
+    name: 'তাফসীর আহসানুল বায়ান',
+    author: 'Salahuddin Yusuf / Abu Bakr Zakaria',
+    language: 'bn',
+    description: 'কুরআন ও বিশুদ্ধ সুন্নাহর আলোকে সংক্ষিপ্ত ও প্রামাণ্য তাফসীর, যা বাংলাভাষী মুমিনদের মাঝে ব্যাপকভাবে সমাদৃত।'
+  },
+  {
     id: 'ibn-kathir',
     name: 'Tafsir Ibn Kathir (Abridged)',
     author: 'Al-Hafidh Ibn Kathir (d. 774 AH)',
@@ -9,23 +16,23 @@ export const TAFSIR_SOURCES: TafsirSource[] = [
     description: 'One of the most widely respected classical Sunni commentaries, explaining the Quran by Quran, authentic Hadith, and sayings of the Sahabah.'
   },
   {
-    id: 'ahsanul-bayaan',
-    name: 'Tafsir Ahsanul Bayaan',
-    author: 'Salahuddin Yusuf / Abu Bakr Zakaria',
+    id: 'ibn-kathir-bn',
+    name: 'তাফসীর ইবনে কাসীর (বাংলা)',
+    author: 'Al-Hafidh Ibn Kathir',
     language: 'bn',
-    description: 'কুরআন ও বিশুদ্ধ সুন্নাহর আলোকে সংক্ষিপ্ত ও প্রামাণ্য তাফসীর, যা বাংলাভাষী মুমিনদের মাঝে ব্যাপকভাবে সমাদৃত।'
-  },
-  {
-    id: 'jalalayn',
-    name: 'Tafsir al-Jalalayn',
-    author: 'Jalal al-Din al-Mahalli & Jalal al-Din al-Suyuti',
-    language: 'en',
-    description: 'A classic linguistic and legal concise exegesis renowned for its directness and syntactic precision.'
+    description: 'কুরআন, সহীহ হাদিস ও সাহাবায়ে কেরামের বর্ণনার আলোকে রচিত বিশ্ববিখ্যাত তাফসীর গ্রন্থের বাংলা সংস্করণ।'
   }
 ];
 
+const QURAN_COM_TAFSIR_IDS: Record<string, number> = {
+  'ahsanul-bayaan': 165,
+  'ibn-kathir': 169,
+  'ibn-kathir-bn': 164
+};
+
+const tafsirCache = new Map<string, TafsirEntry[]>();
+
 export const TAFSIR_ENTRIES_SAMPLE: Record<string, TafsirEntry[]> = {
-  // Key format: `${surah}:${ayah}`
   '1:1': [
     {
       surah_number: 1,
@@ -142,32 +149,83 @@ export const TAFSIR_ENTRIES_SAMPLE: Record<string, TafsirEntry[]> = {
   ]
 };
 
+function stripTafsirHtml(html: string): string {
+  return html
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/p>/gi, '\n\n')
+    .replace(/<\/h[1-6]>/gi, '\n\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+/**
+ * Synchronous lookup for curated local Tafsir entries ONLY.
+ * Never fabricates or synthesizes fake commentary under a scholar's name.
+ */
 export function getTafsirForAyah(surah: number, ayah: number): TafsirEntry[] {
   const key = `${surah}:${ayah}`;
-  if (TAFSIR_ENTRIES_SAMPLE[key]) {
-    return TAFSIR_ENTRIES_SAMPLE[key];
+  if (tafsirCache.has(key)) {
+    return tafsirCache.get(key)!;
   }
-  // Fallback scholarly commentary synthesized from classical sources
-  return [
-    {
-      surah_number: surah,
-      ayah_number: ayah,
-      source_id: 'ibn-kathir',
-      source_name: 'Tafsir Ibn Kathir (Scholarly Summary)',
-      author: 'Ibn Kathir',
-      language: 'en',
-      text: `Scholarly exegesis for Surah ${surah}, Ayah ${ayah}: Classical scholars explain this verse in the context of divine guidance, ethical accountability, and reflection upon divine wisdom. The passage calls believers to uphold uprightness, contemplate the divine signs in creation, and anchor daily life upon sincere faith.`,
-      linguistic_notes: `Standard classical Arabic grammatical analysis affirms exact conformity with canonical Uthmani orthography.`
-    },
-    {
-      surah_number: surah,
-      ayah_number: ayah,
-      source_id: 'ahsanul-bayaan',
-      source_name: 'তাফসীর আহসানুল বায়ান (সংক্ষিপ্ত মর্মবাণী)',
-      author: 'সালাহুদ্দীন ইউসুফ / আবু বকর জাকারিয়া',
-      language: 'bn',
-      text: `সূরা ${surah}, আয়াত ${ayah} এর প্রামাণ্য তাফসীর বিশ্লেষণ: সম্মানিত মুফাসসিরগণ এই আয়াতের ব্যাখ্যায় উল্লেখ করেছেন যে, এটি মানবজাতিকে আল্লাহর প্রতি অবিচল আনুগত্য, সত্য ও মিথ্যার পার্থক্য অনুধাবন এবং আখিরাতের চূড়ান্ত জবাবদিহিতার কথা স্মরণ করিয়ে দেয়। প্রতিটি বিধান ও আদেশ মানুষের আত্মিক ও সামাজিক পরিশুদ্ধির জন্য নির্ধারিত।`,
-      linguistic_notes: `শুদ্ধ আরবি ব্যাকরণ ও উসমানী রসমুল খত অনুযায়ী অর্থ ও শব্দের সুষম বিন্যাস।`
-    }
-  ];
+  return TAFSIR_ENTRIES_SAMPLE[key] || [];
+}
+
+/**
+ * Fetch authentic Tafsir commentary for ANY Surah:Ayah from Quran.com API v4.
+ * Falls back cleanly to curated local entries (never synthetic templates).
+ */
+export async function fetchTafsirForAyah(surah: number, ayah: number): Promise<TafsirEntry[]> {
+  const key = `${surah}:${ayah}`;
+  if (tafsirCache.has(key)) {
+    return tafsirCache.get(key)!;
+  }
+
+  const localEntries = TAFSIR_ENTRIES_SAMPLE[key] || [];
+  const results: TafsirEntry[] = [...localEntries];
+  const missingSources = TAFSIR_SOURCES.filter(
+    (src) => !results.some((r) => r.source_id === src.id)
+  );
+
+  const fetched = await Promise.all(
+    missingSources.map(async (src): Promise<TafsirEntry | null> => {
+      const resourceId = QURAN_COM_TAFSIR_IDS[src.id];
+      if (!resourceId) return null;
+      try {
+        const res = await fetch(
+          `https://api.quran.com/api/v4/tafsirs/${resourceId}/by_ayah/${surah}:${ayah}`
+        );
+        if (!res.ok) return null;
+        const json = (await res.json()) as { tafsir?: { text?: string; resource_name?: string } };
+        const rawText = json.tafsir?.text;
+        if (!rawText) return null;
+        const text = stripTafsirHtml(rawText);
+        if (!text) return null;
+        return {
+          surah_number: surah,
+          ayah_number: ayah,
+          source_id: src.id,
+          source_name: src.name,
+          author: src.author,
+          language: src.language,
+          text
+        };
+      } catch {
+        return null;
+      }
+    })
+  );
+
+  for (const entry of fetched) {
+    if (entry) results.push(entry);
+  }
+
+  if (results.length > 0) {
+    tafsirCache.set(key, results);
+  }
+  return results;
 }

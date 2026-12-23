@@ -1,26 +1,19 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { 
-  Volume2, 
-  Play, 
-  Pause, 
-  BookOpen, 
-  Check, 
-  Search, 
-  SkipBack, 
-  SkipForward, 
-  Repeat, 
-  Gauge, 
-  User, 
-  ArrowRight, 
+import {
+  Volume2,
+  Play,
+  Pause,
+  BookOpen,
+  Check,
+  Search,
+  SkipBack,
+  SkipForward,
+  Repeat,
+  Gauge,
   Sparkles,
-  ChevronRight,
-  Filter,
-  Flame,
-  Layers,
-  Compass,
   Radio
 } from 'lucide-react';
 import { RECITERS_DATA } from '@/lib/quran-data/reciters';
@@ -75,11 +68,12 @@ export default function ListenPage() {
   
   // Cache of Ayahs for active Surah to show authentic Arabic snippet in the jumper
   const [activeSurahAyahs, setActiveSurahAyahs] = useState<Ayah[]>([]);
-  const [isLoadingAyahs, setIsLoadingAyahs] = useState(false);
+
+  const effectiveSelectedSurah = isPlaying ? currentSurah : selectedSurahNum;
 
   const activeSurahMeta = useMemo(() => {
-    return getSurahByNumber(selectedSurahNum) || SURAHS_DATA[0];
-  }, [selectedSurahNum]);
+    return getSurahByNumber(effectiveSelectedSurah) || SURAHS_DATA[0];
+  }, [effectiveSelectedSurah]);
 
   const activeReciter = useMemo(() => {
     return RECITERS_DATA.find((r) => r.id === reciterId) || RECITERS_DATA[0];
@@ -91,18 +85,10 @@ export default function ListenPage() {
     return parts[parts.length - 1] || 'Alafasy';
   }, [activeReciter]);
 
-  // When playing state changes to another Surah, sync selectedSurahNum
-  useEffect(() => {
-    if (isPlaying && currentSurah !== selectedSurahNum) {
-      setSelectedSurahNum(currentSurah);
-    }
-  }, [isPlaying, currentSurah, selectedSurahNum]);
-
   // Load Ayahs for selected Surah to power the Arabic Ayah preview
   useEffect(() => {
     let isCancelled = false;
-    setIsLoadingAyahs(true);
-    getSurahAyahs(selectedSurahNum)
+    getSurahAyahs(effectiveSelectedSurah)
       .then((data) => {
         if (!isCancelled) {
           setActiveSurahAyahs(data);
@@ -110,23 +96,18 @@ export default function ListenPage() {
       })
       .catch((err) => {
         console.warn('Failed loading surah ayahs:', err);
-      })
-      .finally(() => {
-        if (!isCancelled) {
-          setIsLoadingAyahs(false);
-        }
       });
 
     return () => {
       isCancelled = true;
     };
-  }, [selectedSurahNum]);
+  }, [effectiveSelectedSurah]);
 
   // Get current Ayah Arabic text for the jumper banner
   const currentAyahObj = useMemo(() => {
-    const targetAyahNum = (currentSurah === selectedSurahNum) ? currentAyah : 1;
+    const targetAyahNum = (currentSurah === effectiveSelectedSurah) ? currentAyah : 1;
     return activeSurahAyahs.find((a) => a.ayah_number === targetAyahNum);
-  }, [activeSurahAyahs, currentSurah, currentAyah, selectedSurahNum]);
+  }, [activeSurahAyahs, currentSurah, currentAyah, effectiveSelectedSurah]);
 
   // Filter Surahs based on tab and search
   const filteredSurahs = useMemo(() => {
@@ -224,7 +205,7 @@ export default function ListenPage() {
               }}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs font-bold transition-all shadow-xs"
             >
-              <Radio className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
+              <Radio className="w-3.5 h-3.5 text-amber-400" />
               <span>{t('আযান সমগ্র ♫', 'Azan Collection ♫')}</span>
             </a>
           </div>
@@ -491,7 +472,7 @@ export default function ListenPage() {
                       >
                         <span>{num}</span>
                         {isPlayingThisAyah && (
-                          <span className="w-1.5 h-1.5 rounded-full bg-slate-950 animate-ping" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-slate-950" />
                         )}
                       </button>
                     );
@@ -579,7 +560,7 @@ export default function ListenPage() {
             ].map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
+                onClick={() => setActiveTab(tab.id as 'all' | 'popular' | 'meccan' | 'medinan' | 'juz30')}
                 className={`px-4 py-2 rounded-full transition-all shrink-0 cursor-pointer ${
                   activeTab === tab.id
                     ? 'bg-emerald-800 text-white shadow-sm'

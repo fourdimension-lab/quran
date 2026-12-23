@@ -20,10 +20,11 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json(result);
-  } catch (err: any) {
-    console.error('AI Study API Error:', err);
+  } catch (err: unknown) {
+    console.error('Alem Ai API Error:', err);
+    const message = err instanceof Error ? err.message : 'Internal Alem Ai service error';
     return NextResponse.json(
-      { error: err?.message || 'Internal AI service error' },
+      { error: message },
       { status: 500 }
     );
   }

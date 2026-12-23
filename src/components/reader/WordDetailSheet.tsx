@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, BookmarkPlus, Check, Volume2, Sparkles, BookOpen, Layers } from 'lucide-react';
+import { X, BookmarkPlus, Check } from 'lucide-react';
 import { QuranWord } from '@/types/quran';
 import { addWordToVocab } from '@/lib/storage/user-storage';
 import { getWordOccurrences } from '@/lib/quran-data/quran-service';

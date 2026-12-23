@@ -2,14 +2,14 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { BookOpen, ShieldCheck, Heart, ExternalLink, Globe } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { useLanguage } from '@/lib/language/language-context';
 
 export function Footer() {
-  const { language, t } = useLanguage();
+  const { t } = useLanguage();
 
   return (
-    <footer className="border-t border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] text-xs mt-20 transition-colors font-bangla">
+    <footer className="border-t border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] text-xs mt-20 pb-32 lg:pb-24 transition-colors font-bangla">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
           
@@ -28,24 +28,13 @@ export function Footer() {
             </div>
             <p className="leading-relaxed text-xs">
               {t(
-                'পবিত্র কুরআনের বিশুদ্ধ তিলাওয়াত, শব্দে শব্দে অর্থ ও ব্যাকরণ, নির্ভরযোগ্য তাফসীর এবং আধুনিক এআই চালিত এক অনন্য বাংলা ইসলামিক ওয়েব প্ল্যাটফর্ম।',
-                'An intelligent, interactive, and scholarly web platform designed for authentic reading, deep reflection, and vocabulary mastery of the Holy Quran.'
+                'পবিত্র কুরআনের বিশুদ্ধ তিলাওয়াত, শব্দে শব্দে অর্থ ও ব্যাকরণ, নির্ভরযোগ্য তাফসীর এবং Alem Ai চালিত এক অনন্য বাংলা ইসলামিক ওয়েব প্ল্যাটফর্ম।',
+                'An intelligent, interactive, and scholarly web platform designed for authentic reading, deep reflection, and vocabulary mastery of the Holy Quran, powered by Alem Ai.'
               )}
             </p>
             <div className="flex items-center gap-2 text-[11px] text-[var(--foreground)] font-medium">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>{t('প্রামাণ্য উসমানী লিপি ও সহীহ তাফসীর ভিত্তিক', 'Verified Uthmani Text & Classical Exegeses')}</span>
-            </div>
-            <div className="pt-2">
-              <div className="p-3 rounded-2xl bg-[var(--muted)]/70 border border-[var(--border)] space-y-1">
-                <div className="text-[11px] font-bold text-[var(--foreground)] flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  <span>Developed by <span className="text-emerald-600 dark:text-emerald-400 font-extrabold">4 Dimension</span></span>
-                </div>
-                <div className="text-[11px] text-[var(--muted-foreground)]">
-                  Founder: <span className="font-bold text-[var(--foreground)]">Sakib Al Rana</span>
-                </div>
-              </div>
+              <span className="w-2 h-2 rounded-full bg-[var(--primary)]" />
+              <span>{t('প্রামাণ্য উসমানী লিপি ও সহীহ তাফসীর ভিত্তিক', 'Verified Uthmani Text & Authentic Tafsir')}</span>
             </div>
           </div>
 
@@ -85,7 +74,7 @@ export function Footer() {
               {t('গবেষণা ও ট্রাস্ট', 'Platform & Trust')}
             </h3>
             <ul className="space-y-1.5">
-              <li><Link href="/ai-study" className="hover:text-[var(--primary)] transition-colors">{t('এআই সহকারী ও ইসলামিক আরএজি', 'AI Assistant & RAG Safety')}</Link></li>
+              <li><Link href="/ai-study" className="hover:text-[var(--primary)] transition-colors">{t('Alem Ai ও ইসলামিক গবেষণা', 'Alem Ai & Grounded Study')}</Link></li>
               <li><Link href="/study" className="hover:text-[var(--primary)] transition-colors">{t('সংরক্ষিত নোট ও বুকমার্ক', 'Personal Notes & Bookmarks')}</Link></li>
               <li><Link href="/admin" className="hover:text-[var(--primary)] flex items-center gap-1 transition-colors">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
@@ -110,7 +99,7 @@ export function Footer() {
               </span>
             </p>
             <p className="text-[11px] text-[var(--muted-foreground)]">
-              &copy; 2026 Al-Quran Platform. Free, ad-free, open Islamic knowledge for the Ummah worldwide.
+              &copy; 2026 Al-Quran Platform. Free, open Islamic knowledge for the Ummah worldwide.
             </p>
           </div>
         </div>

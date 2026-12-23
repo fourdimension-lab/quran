@@ -2,23 +2,22 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { 
-  Bookmark, 
-  FileText, 
-  GraduationCap, 
-  History, 
-  Trash2, 
-  Download, 
-  ArrowRight, 
+import {
+  Bookmark,
+  FileText,
+  GraduationCap,
+  Trash2,
+  Download,
+  ArrowRight,
   BookOpen,
-  Calendar,
   Flame
 } from 'lucide-react';
-import { 
-  getStoredBookmarks, 
-  getStoredNotes, 
-  getStoredVocab, 
+import {
+  getStoredBookmarks,
+  getStoredNotes,
+  getStoredVocab,
   getStoredProgress,
+  DEFAULT_PROGRESS,
   deleteNote,
   saveBookmark
 } from '@/lib/storage/user-storage';
@@ -31,17 +30,20 @@ import {
 import { getSurahByNumber } from '@/lib/quran-data/surahs';
 
 export default function StudyLibraryPage() {
-  const [activeTab, setActiveTab] = useState<'bookmarks' | 'notes' | 'vocab' | 'history'>('bookmarks');
+  const [activeTab, setActiveTab] = useState<'bookmarks' | 'notes' | 'vocab'>('bookmarks');
   const [bookmarks, setBookmarks] = useState<UserBookmark[]>([]);
   const [notes, setNotes] = useState<UserNote[]>([]);
   const [vocab, setVocab] = useState<UserVocabularyItem[]>([]);
-  const [progress, setProgress] = useState<ReadingProgress>(getStoredProgress());
+  const [progress, setProgress] = useState<ReadingProgress>(DEFAULT_PROGRESS);
 
   useEffect(() => {
-    setBookmarks(getStoredBookmarks());
-    setNotes(getStoredNotes());
-    setVocab(getStoredVocab());
-    setProgress(getStoredProgress());
+    const timer = window.setTimeout(() => {
+      setBookmarks(getStoredBookmarks());
+      setNotes(getStoredNotes());
+      setVocab(getStoredVocab());
+      setProgress(getStoredProgress());
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const handleDeleteNote = (id: string) => {

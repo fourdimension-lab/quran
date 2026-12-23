@@ -1,15 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import { 
-  ShieldCheck, 
-  Activity, 
-  Database, 
-  FileCheck, 
-  AlertTriangle, 
-  Cpu, 
-  CheckCircle2, 
-  XCircle, 
+import {
+  ShieldCheck,
+  Activity,
+  Database,
+  FileCheck,
+  Cpu,
+  CheckCircle2,
+  XCircle,
   RefreshCw,
   Server,
   Lock
@@ -38,7 +37,7 @@ export default function AdminDashboardPage() {
       id: 'rev-2',
       type: 'Topic Classification Suggestion',
       title: 'Assign Surah Al-Baqarah (2:188) to Topic "Business & Trade Ethics"',
-      submittedBy: 'AI Classification Engine v1.2',
+      submittedBy: 'Alem Ai Classification Engine',
       status: 'pending',
       date: '2026-10-19',
       summary: 'Prohibition of consuming property unjustly through bribery and falsehood.'
@@ -103,7 +102,7 @@ export default function AdminDashboardPage() {
         <div className="p-5 rounded-2xl border border-[var(--border)] bg-[var(--card)] space-y-1">
           <div className="text-xs text-[var(--muted-foreground)] font-medium">Canonical Surahs</div>
           <div className="text-2xl font-bold text-[var(--foreground)]">{SURAHS_DATA.length} / 114</div>
-          <div className="text-[11px] text-emerald-600 font-semibold">100% verified complete</div>
+          <div className="text-[11px] text-emerald-600 font-semibold">Canonical directory loaded</div>
         </div>
 
         <div className="p-5 rounded-2xl border border-[var(--border)] bg-[var(--card)] space-y-1">
@@ -174,7 +173,7 @@ export default function AdminDashboardPage() {
           }`}
         >
           <Cpu className="w-4 h-4" />
-          <span>AI Service & RAG Limits</span>
+          <span>Alem Ai & RAG Limits</span>
         </button>
       </div>
 
@@ -214,7 +213,7 @@ export default function AdminDashboardPage() {
                   <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Locked / Immutable</span>
                 </div>
                 <div className="flex items-center justify-between p-2 rounded-lg bg-[var(--background)]">
-                  <span>AI Reference Validation</span>
+                  <span>Alem Ai Reference Validation</span>
                   <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Strict RAG Filter Active</span>
                 </div>
                 <div className="flex items-center justify-between p-2 rounded-lg bg-[var(--background)]">
@@ -298,19 +297,19 @@ export default function AdminDashboardPage() {
         {activeTab === 'ai' && (
           <div className="p-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] space-y-4">
             <h3 className="text-sm font-bold text-[var(--foreground)] uppercase tracking-wider">
-              AI Service Configuration & Guardrails
+              Alem Ai Configuration & Guardrails
             </h3>
             <div className="space-y-3 text-xs">
               <div className="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
                 <div className="font-bold text-[var(--foreground)]">Configured Provider</div>
                 <div className="text-[11px] text-[var(--muted-foreground)]">
-                  Environment provider: <span className="font-mono text-[var(--primary)] font-bold">{process.env.AI_PROVIDER || 'gemini / server-side'}</span>
+                  Server-side provider: <span className="font-mono text-[var(--primary)] font-bold">Managed server-side via /api/ai/study</span>
                 </div>
               </div>
               <div className="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
                 <div className="font-bold text-[var(--foreground)]">Deterministic Grounding Requirement</div>
                 <div className="text-[11px] text-[var(--muted-foreground)]">
-                  All AI answers must validate cited Surahs and Ayahs against `getSurahByNumber` and canonical database prior to presentation.
+                  All Alem Ai answers validate cited Surahs and Ayahs against `getSurahByNumber` and the canonical dataset prior to presentation.
                 </div>
               </div>
             </div>

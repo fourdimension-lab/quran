@@ -1,15 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import { 
-  Sliders, 
-  ChevronLeft, 
-  ChevronRight, 
-  Type, 
-  Eye, 
-  Settings, 
-  ListFilter,
-  Check
+import {
+  ChevronLeft,
+  ChevronRight,
+  Settings
 } from 'lucide-react';
 import { Surah } from '@/types/quran';
 import { SURAHS_DATA } from '@/lib/quran-data/surahs';

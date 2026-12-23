@@ -1,23 +1,19 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import confetti from 'canvas-confetti';
-import { 
-  RotateCw, 
-  Check, 
-  X, 
-  HelpCircle, 
-  Sparkles, 
-  Award, 
-  BookOpen, 
+import {
+  RotateCw,
+  Check,
+  X,
   GraduationCap,
   Layers
 } from 'lucide-react';
 import { QURANIC_VOCABULARY_DATA, VocabularyCard } from '@/lib/quran-data/vocabulary';
-import { getStoredVocab, reviewVocabItem } from '@/lib/storage/user-storage';
+import { reviewVocabItem } from '@/lib/storage/user-storage';
 
 export function FlashcardViewer() {
-  const [deck, setDeck] = useState<VocabularyCard[]>(QURANIC_VOCABULARY_DATA);
+  const deck: VocabularyCard[] = QURANIC_VOCABULARY_DATA;
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [quizMode, setQuizMode] = useState(false);
@@ -59,15 +55,27 @@ export function FlashcardViewer() {
     }, 1200);
   };
 
-  const [quizOptions, setQuizOptions] = useState<string[]>([]);
-
-  // Generate 4 randomized options for quiz inside client-side useEffect
-  useEffect(() => {
-    if (!currentCard) return;
-    const others = deck.filter((c) => c.id !== currentCard.id).map((c) => c.meaning_en);
-    const shuffledOthers = others.sort(() => 0.5 - Math.random()).slice(0, 3);
-    setQuizOptions([currentCard.meaning_en, ...shuffledOthers].sort(() => 0.5 - Math.random()));
-  }, [currentCard, deck, quizMode]);
+  // Generate 4 deterministic options for quiz without calling setState in an effect
+  const quizOptions = useMemo(() => {
+    if (!currentCard) return [];
+    const others = deck.filter((c) => c.id !== currentCard.id);
+    const picked: string[] = [];
+    for (let step = 0; step < 3 && step < others.length; step++) {
+      const idx = (currentIndex * 3 + step * 2 + 1) % others.length;
+      const candidate = others[idx].meaning_en;
+      if (!picked.includes(candidate)) {
+        picked.push(candidate);
+      }
+    }
+    for (const o of others) {
+      if (picked.length >= 3) break;
+      if (!picked.includes(o.meaning_en)) picked.push(o.meaning_en);
+    }
+    const all = [currentCard.meaning_en, ...picked];
+    // Deterministic rotation based on currentIndex so the correct answer moves around
+    const shift = currentIndex % all.length;
+    return [...all.slice(shift), ...all.slice(0, shift)];
+  }, [currentCard, deck, currentIndex]);
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">

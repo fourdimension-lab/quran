@@ -3,13 +3,26 @@ import { getSurahByNumber } from '../quran-data/surahs';
 import { getSurahAyahs } from '../quran-data/quran-service';
 import { getTafsirForAyah } from '../quran-data/tafsir';
 
+interface GeminiResponse {
+  candidates?: Array<{
+    content?: {
+      parts?: Array<{ text?: string }>;
+    };
+  }>;
+  choices?: Array<{
+    message?: {
+      content?: string;
+    };
+  }>;
+}
+
 export interface AIStudyRequest {
   query: string;
   surahContext?: number;
   ayahContext?: number;
   language?: 'en' | 'bn';
   customApiKey?: string;
-  modelName?: string; // e.g. 'gemini-2.0-flash' | 'gemini-1.5-flash'
+  modelName?: string; // e.g. 'gemini-3.5-flash' | 'gemini-3.5-flash-lite'
 }
 
 /**
@@ -22,7 +35,7 @@ export function validateQuranReference(surah: number, ayah: number): boolean {
 }
 
 /**
- * Provider-independent grounded AI study service with native Google Gemini Free API integration.
+ * Alem Ai — Provider-independent grounded Quran study service with native Google Gemini integration.
  * Interrogates internal authentic datasets first, constructs grounded prompt,
  * and validates all cited verses against the canonical dataset.
  */
@@ -72,19 +85,17 @@ export async function queryAIStudyAssistant(request: AIStudyRequest): Promise<AI
     }
   }
 
-  // Step 2: Resolve Gemini API Key (Custom key from user or Server env)
-  const apiKey = 
-    customApiKey?.trim() || 
-    process.env.GEMINI_API_KEY || 
-    process.env.AI_API_KEY || 
-    process.env.OPENAI_API_KEY;
-
-  const apiProvider = process.env.AI_PROVIDER || 'gemini';
+  // Step 2: Resolve API provider and key safely (avoid sending Gemini keys to OpenAI or vice versa)
+  const apiProvider = customApiKey?.trim() ? 'gemini' : (process.env.AI_PROVIDER || 'gemini');
+  const useOpenAI = apiProvider === 'openai' && !customApiKey?.trim();
+  const apiKey = useOpenAI
+    ? (process.env.OPENAI_API_KEY || process.env.AI_API_KEY)
+    : (customApiKey?.trim() || process.env.GEMINI_API_KEY || process.env.AI_API_KEY);
 
   if (apiKey) {
     try {
       const systemInstruction = isBangla
-        ? `You are a reverent, scholarly Islamic research assistant for the Al-Quran web platform.
+        ? `You are Alem Ai (আলেম এআই), a reverent, scholarly Islamic research assistant for the Al-Quran web platform.
 RULES:
 1. Provide comprehensive, beautiful, authentic answers in fluent, natural Bengali (বাংলা).
 2. Always base explanations on authenticated Quranic verses and classical exegeses (Ibn Kathir, Ahsanul Bayaan).
@@ -94,7 +105,7 @@ RULES:
 6. Only cite existing verses in format: [Surah:Ayah], e.g. [2:153] or [112:1].
 Context retrieved from Quran database:
 ${retrievedContextText}`
-        : `You are a reverent, scholarly Islamic research assistant for the Al-Quran web platform.
+        : `You are Alem Ai, a reverent, scholarly Islamic research assistant for the Al-Quran web platform.
 RULES:
 1. Always base explanations on authenticated Quranic verses and classical exegeses.
 2. NEVER invent or hallucinate any Ayah, Hadith, narrator, or scholarly consensus.
@@ -104,82 +115,98 @@ RULES:
 Context retrieved from Quran database:
 ${retrievedContextText}`;
 
-      // Function to execute Gemini API call with given model
-      const callGemini = async (model: string) => {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-        return fetch(
-          apiProvider === 'openai' && !customApiKey
-            ? 'https://api.openai.com/v1/chat/completions'
-            : endpoint,
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(apiProvider === 'openai' && !customApiKey ? { Authorization: `Bearer ${apiKey}` } : {})
-            },
-            body: JSON.stringify(
-              apiProvider === 'openai' && !customApiKey
-                ? {
-                    model: 'gpt-4o-mini',
-                    messages: [
-                      { role: 'system', content: systemInstruction },
-                      { role: 'user', content: query }
-                    ]
-                  }
-                : {
-                    contents: [
-                      {
-                        role: 'user',
-                        parts: [
-                          { text: `${systemInstruction}\n\nUser Question: ${query}` }
-                        ]
-                      }
-                    ],
-                    generationConfig: {
-                      temperature: 0.3,
-                      maxOutputTokens: 4096
+      const callModel = async (model: string) => {
+        const endpoint = useOpenAI
+          ? 'https://api.openai.com/v1/chat/completions'
+          : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+
+        return fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(useOpenAI
+              ? { Authorization: `Bearer ${apiKey}` }
+              : { 'x-goog-api-key': apiKey })
+          },
+          body: JSON.stringify(
+            useOpenAI
+              ? {
+                  model: 'gpt-4o-mini',
+                  messages: [
+                    { role: 'system', content: systemInstruction },
+                    { role: 'user', content: query }
+                  ]
+                }
+              : {
+                  contents: [
+                    {
+                      role: 'user',
+                      parts: [
+                        { text: `${systemInstruction}\n\nUser Question: ${query}` }
+                      ]
                     }
+                  ],
+                  generationConfig: {
+                    temperature: 0.3,
+                    maxOutputTokens: 4096
                   }
-            )
-          }
-        );
+                }
+          )
+        });
       };
 
       // Try primary model (gemini-3.5-flash)
-      let res = await callGemini(activeModel);
+      let res = await callModel(activeModel);
 
-      // If primary model hits high demand (503/429) or not found, try gemini-3.5-flash-lite
-      if (!res.ok && activeModel !== 'gemini-3.5-flash-lite') {
+      // If primary model hits high demand (503/429) or not found, fall back to gemini-3.5-flash-lite
+      if (!useOpenAI && !res.ok && activeModel !== 'gemini-3.5-flash-lite') {
         console.warn(`Model ${activeModel} failed with status ${res.status}. Falling back to gemini-3.5-flash-lite.`);
-        res = await callGemini('gemini-3.5-flash-lite');
+        res = await callModel('gemini-3.5-flash-lite');
       }
 
       if (res.ok) {
-        const json = await res.json();
-        const textResponse = 
-          apiProvider === 'openai' && !customApiKey
-            ? json.choices?.[0]?.message?.content 
-            : json.candidates?.[0]?.content?.parts?.map((p: any) => p.text).filter(Boolean).join('\n');
+        const json = (await res.json()) as GeminiResponse;
+        const textResponse = useOpenAI
+          ? json.choices?.[0]?.message?.content
+          : json.candidates?.[0]?.content?.parts?.map((p) => p.text).filter(Boolean).join('\n');
 
         if (textResponse) {
-          // Parse any citations in response and validate against canonical Surahs: [S:A], (S:A), or S:A
+          // Parse citations in response, validate against canonical Surahs, and fetch unique Surahs in parallel
           const citeRegex = /(?:\[|\(|\b)([1-9]\d{0,2}):([1-9]\d{0,2})(?:\]|\)|\b)/g;
+          const uniqueCitations: Array<{ s: number; a: number }> = [];
           let match: RegExpExecArray | null;
-          while ((match = citeRegex.exec(textResponse)) !== null) {
+          while ((match = citeRegex.exec(textResponse)) !== null && uniqueCitations.length < 12) {
             const s = Number(match[1]);
             const a = Number(match[2]);
-            if (s >= 1 && s <= 114 && validateQuranReference(s, a) && !verifiedReferences.some((r) => r.surah === s && r.ayah === a)) {
-              const fetched = await getSurahAyahs(s);
-              const ayahObj = fetched.find((v) => v.ayah_number === a);
-              if (ayahObj) {
-                verifiedReferences.push({
-                  surah: s,
-                  ayah: a,
-                  text_ar: ayahObj.text_ar,
-                  translation: isBangla ? ayahObj.translation_bn : ayahObj.translation_en,
-                  relevance: `Canonical Quran [${s}:${a}] cited by Gemini Assistant`
-                });
-              }
+            if (
+              s >= 1 &&
+              s <= 114 &&
+              validateQuranReference(s, a) &&
+              !verifiedReferences.some((r) => r.surah === s && r.ayah === a) &&
+              !uniqueCitations.some((c) => c.s === s && c.a === a)
+            ) {
+              uniqueCitations.push({ s, a });
+            }
+          }
+
+          const uniqueSurahs = Array.from(new Set(uniqueCitations.map((c) => c.s)));
+          const surahEntries = await Promise.all(
+            uniqueSurahs.map(async (s) => [s, await getSurahAyahs(s)] as const)
+          );
+          const surahMap = new Map(surahEntries);
+
+          for (const { s, a } of uniqueCitations) {
+            const ayahObj = surahMap.get(s)?.find((v) => v.ayah_number === a);
+            if (ayahObj) {
+              verifiedReferences.push({
+                surah: s,
+                ayah: a,
+                text_ar: ayahObj.text_ar,
+                translation: isBangla ? ayahObj.translation_bn : ayahObj.translation_en,
+                relevance: isBangla
+                  ? `Alem Ai কর্তৃক উদ্ধৃত প্রামাণ্য আয়াত [${s}:${a}]`
+                  : `Canonical Quran [${s}:${a}] cited by Alem Ai`
+              });
             }
           }
 
@@ -193,10 +220,10 @@ ${retrievedContextText}`;
         }
       } else {
         const errJson = await res.json().catch(() => null);
-        console.warn('Gemini API call returned non-200, falling back to local grounded exegesis:', errJson);
+        console.warn('Alem Ai API call returned non-200, falling back to local grounded exegesis:', errJson);
       }
     } catch (apiErr) {
-      console.warn('AI API query error, falling back to grounded rule engine:', apiErr);
+      console.warn('Alem Ai API query error, falling back to grounded rule engine:', apiErr);
     }
   }
 
@@ -229,7 +256,7 @@ Classical scholars emphasize that this verse anchors core principles of monothei
         });
       }
     }
-  } else if (lowerQ.includes('tawhid') || lowerQ.includes('oneness') || lowerQ.includes('একত্ববাদ')) {
+  } else if (lowerQ.includes('tawhid') || lowerQ.includes('oneness') || lowerQ.includes('একত্ববাদ') || lowerQ.includes('তাওহীদ') || lowerQ.includes('ইখলাস') || lowerQ.includes('ikhlas')) {
     generatedAnswer = isBangla
       ? `তাওহীদ বা আল্লাহর একত্ববাদ হলো ইসলামের মূল ভিত্তি। সূরা আল-ইখলাস (১১২:১-৪) এর সম্পূর্ণ নির্যাস ধারণ করে। আল্লাহ অনাদি, অনন্ত, কারো মুখাপেক্ষী নন এবং তাঁর সমকক্ষ কেউ নেই।`
       : `Tawhid (monotheism) is the foundational axis of the entire Quran. Surah Al-Ikhlas [112:1-4] encapsulates this doctrine with supreme brevity: Allah is One, Self-Sustaining, unbegotten, and without any equal or partner.`;
@@ -241,7 +268,71 @@ Classical scholars emphasize that this verse anchors core principles of monothei
         ayah: 1,
         text_ar: ikh[0].text_ar,
         translation: isBangla ? ikh[0].translation_bn : ikh[0].translation_en,
-        relevance: 'Primary declaration of Tawhid'
+        relevance: isBangla ? 'তাওহীদের মৌলিক ঘোষণা' : 'Primary declaration of Tawhid'
+      });
+    }
+  } else if (lowerQ.includes('parent') || lowerQ.includes('mother') || lowerQ.includes('father') || lowerQ.includes('পিতা') || lowerQ.includes('মাতা') || lowerQ.includes('বাবা') || lowerQ.includes('মা')) {
+    generatedAnswer = isBangla
+      ? `কুরআনে আল্লাহর ইবাদতের পরপরই পিতা-মাতার সাথে সদ্ব্যবহারের নির্দেশ দেওয়া হয়েছে। সূরা আল-ইসরা [১৭:২৩]-এ আল্লাহ বলেন, তাদের সাথে 'উফ' শব্দটিও উচ্চারণ করো না, ধমক দিও না এবং তাদের সাথে সম্মানের সাথে কথা বলো। সূরা লুকমান [৩১:১৪]-এ মায়ের গর্ভধারণ ও দুধপান করানোর কষ্টের কথা স্মরণ করিয়ে কৃতজ্ঞ থাকার নির্দেশ দেওয়া হয়েছে।`
+      : `In the Holy Quran, kindness and respect toward parents are commanded immediately after the worship of Allah alone. In Surah Al-Isra [17:23], believers are instructed never to say even a word of irritation ("uff") to them, nor repel them, and to speak to them with noble, gentle words.`;
+
+    const isra = await getSurahAyahs(17);
+    const v = isra.find((a) => a.ayah_number === 23);
+    if (v) {
+      verifiedReferences.push({
+        surah: 17,
+        ayah: 23,
+        text_ar: v.text_ar,
+        translation: isBangla ? v.translation_bn : v.translation_en,
+        relevance: isBangla ? 'পিতা-মাতার সাথে সদ্ব্যবহারের নির্দেশ' : 'Command of kindness to parents'
+      });
+    }
+  } else if (lowerQ.includes('universe') || lowerQ.includes('expand') || lowerQ.includes('cosmos') || lowerQ.includes('মহাবিশ্ব') || lowerQ.includes('সম্প্রসারণ')) {
+    generatedAnswer = isBangla
+      ? `সূরা আয-যারিয়াত [৫১:৪৭]-এ আল্লাহ তাআলা বলেন: "আমি আমার শক্তি দ্বারা আকাশ নির্মাণ করেছি এবং অবশ্যই আমি এর সম্প্রসারণকারী।" মুফাসসিরগণ এই আয়াতকে আল্লাহর সীমাহীন কুদরত ও মহাবিশ্বের বিশালতার নিদর্শন হিসেবে ব্যাখ্যা করেছেন, যা আধুনিক জ্যোতির্বিদ্যার মহাবিশ্ব সম্প্রসারণের ধারণার সাথে চিন্তাশীল সামঞ্জস্য প্রকাশ করে।`
+      : `In Surah Adh-Dhariyat [51:47], Allah declares: "And the heaven We constructed with strength, and indeed, We are [its] expander." Classical commentators highlight the vastness of divine creation, while modern readers reflect on the harmony between this phrasing and cosmic expansion.`;
+
+    const dhariyat = await getSurahAyahs(51);
+    const v = dhariyat.find((a) => a.ayah_number === 47);
+    if (v) {
+      verifiedReferences.push({
+        surah: 51,
+        ayah: 47,
+        text_ar: v.text_ar,
+        translation: isBangla ? v.translation_bn : v.translation_en,
+        relevance: isBangla ? 'আকাশ ও মহাবিশ্বের সম্প্রসারণ' : 'Expansion of the heavens'
+      });
+    }
+  } else if (lowerQ.includes('judgement') || lowerQ.includes('judgment') || lowerQ.includes('hereafter') || lowerQ.includes('qiyamah') || lowerQ.includes('কিয়ামত') || lowerQ.includes('পরকাল')) {
+    generatedAnswer = isBangla
+      ? `কিয়ামতের দিন ও আখিরাতে জবাবদিহিতা হলো ঈমানের অন্যতম মৌলিক স্তম্ভ। সূরা আল-ফাতিহা [১:৪]-এ আল্লাহকে 'প্রতিদান দিবসের মালিক' বলা হয়েছে এবং সূরা আয-যিলযাল [৯৯:৭-৮]-এ নিশ্চিত করা হয়েছে যে, কেউ অণু পরিমাণ ভালো বা মন্দ কাজ করলেও সে তা দেখতে পাবে।`
+      : `Accountability on the Day of Judgement is a central pillar of Islamic faith. Surah Al-Fatihah [1:4] affirms Allah as Sovereign of the Day of Recompense, while Surah Az-Zalzalah [99:7-8] promises that whoever does even an atom's weight of good or evil will see it.`;
+
+    const zalzalah = await getSurahAyahs(99);
+    const v = zalzalah.find((a) => a.ayah_number === 7);
+    if (v) {
+      verifiedReferences.push({
+        surah: 99,
+        ayah: 7,
+        text_ar: v.text_ar,
+        translation: isBangla ? v.translation_bn : v.translation_en,
+        relevance: isBangla ? 'আখিরাতে পূর্ণ বিচার ও প্রতিদান' : 'Absolute justice on the Day of Judgement'
+      });
+    }
+  } else if (lowerQ.includes('rizq') || lowerQ.includes('provision') || lowerQ.includes('রিযিক') || lowerQ.includes('রিজিক') || lowerQ.includes('জীবিকা')) {
+    generatedAnswer = isBangla
+      ? `আল্লাহ তাআলা সকল সৃষ্টির রিযিকদাতা (আর-রাযযাক)। সূরা আত-তালাক [৬৫:২-৩]-এ আল্লাহ ওয়াদা করেছেন: যে ব্যক্তি তাকওয়া অবলম্বন করে, আল্লাহ তার জন্য উত্তরণের পথ তৈরি করে দেন এবং এমন উৎস থেকে তাকে রিযিক দেন যা সে কল্পনাও করে না। পাশাপাশি বেশি বেশি ইস্তিগফার (সূরা নূহ ৭১:১০-১২) রিযিকে বরকতের অন্যতম আমল।`
+      : `Allah is Ar-Razzaq, the Provider of all creation. In Surah At-Talaq [65:2-3], Allah promises that whoever maintains God-consciousness (Taqwa), He will make a way out for them and provide for them from sources they never expected. Seeking forgiveness (Istighfar, 71:10-12) is also highlighted as a path to blessing in provision.`;
+
+    const talaq = await getSurahAyahs(65);
+    const v = talaq.find((a) => a.ayah_number === 3);
+    if (v) {
+      verifiedReferences.push({
+        surah: 65,
+        ayah: 3,
+        text_ar: v.text_ar,
+        translation: isBangla ? v.translation_bn : v.translation_en,
+        relevance: isBangla ? 'তাকওয়া ও রিযিকের প্রতিশ্রুতি' : 'Promise of provision through Taqwa'
       });
     }
   } else {
