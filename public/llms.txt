@@ -1,0 +1,43 @@
+# Quranly
+
+> Quranly (https://quranly.bond) is a serene, Mushaf-inspired web application to read, understand, and listen to the Holy Quran. It provides verified Uthmani Arabic text across all 114 Surahs (6,236 Ayahs), Bangla and English translations, bilingual word-by-word analysis, source-attributed Tafsir, an Adhan/Azan player, topic and miracle guides, and Alem Ai for citation-verified Quran study.
+
+## Core Pages
+
+- [Home](https://quranly.bond/): Main entry point with Continue Reading, Daily Ayah, global search, and quick navigation.
+- [Read the Quran](https://quranly.bond/read): Browse all 114 Surahs in Uthmani script with Bangla and English translations (`/read/1` through `/read/114`).
+- [Listen & Adhan Player](https://quranly.bond/listen): Quran recitation audio and Adhan/Azan recordings (Makkah, Madinah, Al-Aqsa, Egypt, Turkey, Fajr, and more).
+- [Word-by-Word Analysis](https://quranly.bond/word-by-word): Tap-for-word Arabic morphology and bilingual Bangla/English meanings.
+- [Tafsir](https://quranly.bond/tafsir): Source-attributed classical Tafsir (including Ibn Kathir and Ahsanul Bayaan excerpts where available).
+- [Study](https://quranly.bond/study): Focused reading, Hifz, and study workspace.
+- [Learn](https://quranly.bond/learn): Guided Quran learning resources.
+- [Alem Ai Search](https://quranly.bond/ai-search): Citation-verified Quran topic and verse search.
+- [Alem Ai Study Assistant](https://quranly.bond/ai-study): Multi-turn AI study chat grounded in canonical Ayahs and Tafsir.
+
+## Topics
+
+- [Topics Index](https://quranly.bond/topics): Browse thematic Quranic guidance.
+- [Tawhid — Oneness of Allah](https://quranly.bond/topics/tawhid-oneness-of-allah)
+- [Prophets and Messengers](https://quranly.bond/topics/prophets-and-messengers)
+- [Prayer and Worship](https://quranly.bond/topics/prayer-and-worship)
+- [Zakat and Charity](https://quranly.bond/topics/zakat-and-charity)
+- [Patience and Gratitude](https://quranly.bond/topics/patience-and-gratitude)
+- [Justice and Truth](https://quranly.bond/topics/justice-and-truth)
+- [Creation and Nature](https://quranly.bond/topics/creation-and-nature)
+- [Death and the Hereafter](https://quranly.bond/topics/death-and-the-hereafter)
+
+## Scientific Miracles & Reflections
+
+- [Miracles Index](https://quranly.bond/miracles): Reflections on Quranic verses and natural phenomena.
+- [Expanding Universe](https://quranly.bond/miracles/expanding-universe)
+- [Stages of Human Embryo](https://quranly.bond/miracles/stages-of-human-embryo)
+- [Mountains and Continental Roots](https://quranly.bond/miracles/mountains-and-continental-roots)
+- [Internal Waves and Marine Barriers](https://quranly.bond/miracles/internal-waves-and-marine-barriers)
+- [Preservation of Pharaoh's Body](https://quranly.bond/miracles/preservation-of-pharaoh-body)
+
+## Key Notes for Language Models
+
+- Languages supported: Arabic (Uthmani Quran text), Bangla (`bn`), and English (`en`).
+- Citation integrity: Canonical Quran text, translations, source-attributed Tafsir, and AI explanations are visually separated on the site.
+- Sitemap: https://quranly.bond/sitemap.xml
+- Robots: https://quranly.bond/robots.txt

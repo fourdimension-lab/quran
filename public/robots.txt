@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin
 Disallow: /api/
 
-Sitemap: https://quran.sakib.bond/sitemap.xml
+Sitemap: https://quranly.bond/sitemap.xml

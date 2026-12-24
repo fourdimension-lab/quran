@@ -184,8 +184,8 @@ export default function HomePage() {
       <section className="relative overflow-hidden border-b border-[var(--border)] bg-[var(--background)]">
         <div className="absolute inset-0 bg-islamic-pattern opacity-60 pointer-events-none" />
 
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-10 sm:pb-14 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-7 sm:pt-14 pb-8 sm:pb-14 relative z-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
 
             {/* LEFT: Sacred Typography, Headline, Primary Reader CTA & Unified Search Trigger */}
             <div className="lg:col-span-7 space-y-5 text-center lg:text-left">
@@ -249,19 +249,19 @@ export default function HomePage() {
 
             {/* RIGHT: Compact Framed Quran Artwork */}
             <div className="lg:col-span-5 flex justify-center lg:justify-end">
-              <div className="relative w-full max-w-[300px] sm:max-w-[340px] aspect-[4/5] rounded-t-full rounded-b-3xl overflow-hidden border-2 border-[#c9a86a]/65 bg-[#0b3d2e] shadow-xl">
+              <div className="relative w-full max-w-[205px] sm:max-w-[260px] lg:max-w-[330px] aspect-[5/6] lg:aspect-[4/5] rounded-t-full rounded-b-2xl sm:rounded-b-3xl overflow-hidden border-2 border-[#c9a86a]/65 bg-[#0b3d2e] shadow-xl">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={`${BASE_PATH}/images/quranly-hero.jpg`}
                   alt="Open Holy Quran on carved wooden rehal stand"
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover object-[center_65%] lg:object-center"
                 />
-                <div className="absolute top-8 left-0 right-0 text-center pointer-events-none px-4">
-                  <span className="font-arabic text-xl sm:text-2xl text-[#e8d09f] drop-shadow-sm select-none">
+                <div className="absolute top-5 sm:top-7 lg:top-8 left-0 right-0 text-center pointer-events-none px-3 sm:px-4">
+                  <span className="font-arabic text-base sm:text-xl lg:text-2xl text-[#e8d09f] drop-shadow-sm select-none">
                     ٱقْرَأْ بِٱسْمِ رَبِّكَ
                   </span>
                 </div>
-                <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0b3d2e]/75 to-transparent pointer-events-none" />
+                <div className="absolute inset-x-0 bottom-0 h-12 sm:h-16 bg-gradient-to-t from-[#0b3d2e]/75 to-transparent pointer-events-none" />
               </div>
             </div>
 

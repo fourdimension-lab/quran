@@ -48,23 +48,69 @@ export const viewport: Viewport = {
 
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://quranly.bond';
+
+const JSON_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'Quranly',
+  alternateName: 'Quranly — পবিত্র কুরআন',
+  url: SITE_URL,
+  applicationCategory: 'EducationalApplication',
+  operatingSystem: 'Any',
+  inLanguage: ['bn', 'en', 'ar'],
+  isAccessibleForFree: true,
+  description:
+    'A serene Mushaf-inspired Quran reader with verified Uthmani text, Bangla & English translations, tap-for-word analysis, source-attributed Tafsir, Adhan player, and Alem Ai.',
+  image: `${SITE_URL}/images/og-image.png`,
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+};
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://quran.sakib.bond'),
+  metadataBase: new URL(SITE_URL),
   title: 'Quranly — পবিত্র কুরআন পড়ুন, বুঝুন ও শুনুন · Alem Ai',
   description: 'A serene Mushaf-inspired Quran reader with verified Uthmani text, Bangla & English translations, tap-for-word analysis, source-attributed Tafsir, Adhan player, and Alem Ai.',
   keywords: ['Quran', 'Al-Quran', 'Quranly', 'Alem Ai', 'Tafsir', 'Quran Bangla', 'Quran English', 'Word by word Quran', 'Adhan', 'Azan', 'Hifz'],
   authors: [{ name: 'Al-Quran Platform Team' }],
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+    },
+  },
+  alternates: {
+    canonical: '/',
+  },
   manifest: `${BASE_PATH}/manifest.json`,
   openGraph: {
     title: 'Quranly — পবিত্র কুরআন পড়ুন, বুঝুন ও শুনুন',
     description: 'Mushaf-inspired Quran reader with Uthmani text, Bangla & English translations, Tafsir, Adhan player, and Alem Ai.',
     type: 'website',
+    url: SITE_URL,
     siteName: 'Quranly',
+    locale: 'bn_BD',
+    alternateLocale: ['en_US'],
+    images: [
+      {
+        url: '/images/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'Quranly — Read, Understand & Listen to the Holy Quran',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Quranly — পবিত্র কুরআন পড়ুন, বুঝুন ও শুনুন',
     description: 'Read, understand & listen to the Holy Quran with Tafsir, Adhan collection, and Alem Ai.',
+    images: ['/images/og-image.png'],
   },
   icons: {
     icon: [
@@ -81,6 +127,9 @@ export const metadata: Metadata = {
   },
   verification: {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
+    other: {
+      'msvalidate.01': '25AB28F7069315137198A48F4EF7F62D',
+    },
   }
 };
 
@@ -95,6 +144,15 @@ export default function RootLayout({
       className={`h-full antialiased scroll-smooth ${inter.variable} ${amiriQuran.variable} ${hindSiliguri.variable} ${notoSerifBengali.variable}`}
     >
       <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
+        />
+        {/* HalalSpark Auto Ads — ads */}
+        <script
+          src="https://ads.halalspark.co.uk/get-auto-ads-script?websiteId=00f0b6ab-d56e-4429-ad91-1aa834e41124&profile=ads"
+          async
+        />
         <script
           async
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8575731546488429"
